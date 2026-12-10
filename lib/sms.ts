@@ -1,5 +1,3 @@
-import { demoForced, isSupabaseConfigured } from './demo-store'
-
 export type SmsDelivery = 'sent' | 'demo' | 'failed'
 
 export type SmsSendResult = {
@@ -8,7 +6,7 @@ export type SmsSendResult = {
   detail: string
 }
 
-/** Normalise a UK-ish phone to E.164 (+44…) when possible. */
+/** Normalise a phone to E.164 when possible. Any +country number passes through (UK +44 and US +1 both work). */
 export function toE164(phone: string): string | null {
   const digits = phone.replace(/[^\d+]/g, '')
   if (/^\+[1-9]\d{7,14}$/.test(digits)) return digits
@@ -27,9 +25,14 @@ export function twilioConfigured(): boolean {
   )
 }
 
-/** Demo, or missing Twilio creds: log the text and treat it as queued. */
+/**
+ * Missing Twilio creds (or SMS_DRY_RUN=1): log the text instead of sending.
+ * DEMO_MODE only affects the booking store, so a demo deployment still texts for real
+ * once TWILIO_* are set.
+ */
 export function smsLogsInsteadOfSending(): boolean {
-  return demoForced() || !isSupabaseConfigured() || !twilioConfigured()
+  const dry = process.env.SMS_DRY_RUN?.trim().toLowerCase()
+  return dry === '1' || dry === 'true' || !twilioConfigured()
 }
 
 /**
@@ -58,14 +61,24 @@ export async function sendSms(
 
   const auth = Buffer.from(`${sid}:${token}`).toString('base64')
   const body = new URLSearchParams({ To: to, From: from!, Body: message })
-  const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Basic ${auth}`,
-      'Content-Type': 'application/x-www-form-urlencoded',
-    },
-    body,
-  })
+  let res: Response
+  try {
+    res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Basic ${auth}`,
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body,
+      signal: AbortSignal.timeout(8000),
+    })
+  } catch (err) {
+    return {
+      delivery: 'failed',
+      to,
+      detail: `Twilio SMS request failed: ${err instanceof Error ? err.message : 'network error'}.`,
+    }
+  }
   const data = (await res.json().catch(() => ({}))) as { sid?: string; message?: string; error_message?: string }
   if (!res.ok) {
     return {

@@ -34,3 +34,23 @@ export function wasNotified(keys: Array<string | undefined | null>): boolean {
     return at != null && now - at < TTL_MS
   })
 }
+
+/** Confirmation texts already sent on a call, so send_sms doesn't double up with create_booking. */
+type Texted = { to: string; text: string; sent: boolean; at: number }
+const gt = globalThis as unknown as { __swiftTextedCalls?: Map<string, Texted> }
+
+function textedStore(): Map<string, Texted> {
+  if (!gt.__swiftTextedCalls) gt.__swiftTextedCalls = new Map()
+  return gt.__swiftTextedCalls
+}
+
+export function rememberTexted(callId: string | undefined, to: string, text: string, sent: boolean): void {
+  if (!callId) return
+  textedStore().set(keyOf(callId), { to, text, sent, at: Date.now() })
+}
+
+export function textedOnCall(callId: string | undefined): { to: string; text: string; sent: boolean } | null {
+  if (!callId) return null
+  const hit = textedStore().get(keyOf(callId))
+  return hit && Date.now() - hit.at < TTL_MS ? { to: hit.to, text: hit.text, sent: hit.sent } : null
+}

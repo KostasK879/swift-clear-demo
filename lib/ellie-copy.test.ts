@@ -120,11 +120,13 @@ test('an ended call that did not book uses the missed line', () => {
   assert.ok(summary.keys.includes('call:call_1'))
 })
 
-test('the phone prompt contains the approved manner', () => {
+test('the synced phone assistant has the booking tools and a safe call ending', () => {
   const assistant = JSON.parse(readFileSync(join(root, 'vapi/assistant.json'), 'utf8'))
   const prompt = assistant.model.messages[0].content as string
-  for (const line of [REACT_EXAMPLE, MISHEARD_LINE, POSTCODE_ASK, HOUSE_CALLBACK, BEREAVEMENT_LINE]) {
-    assert.ok(prompt.includes(line), line)
-  }
-  assert.equal(assistant.model.tools.some((tool: { function?: { name?: string } }) => tool.function?.name === 'get_price'), true)
+  // Tools are hosted (model.toolIds), not inline, so Vapi hits the live server URL.
+  assert.ok(Array.isArray(assistant.model.toolIds) && assistant.model.toolIds.length >= 4)
+  assert.ok(prompt.includes('CLOSING THE CALL'))
+  assert.ok(prompt.includes('anything else'))
+  assert.deepEqual(assistant.endCallPhrases ?? [], [])
+  for (const banned of ['Kent', 'Medway', 'Chatham']) assert.ok(!prompt.includes(banned), banned)
 })

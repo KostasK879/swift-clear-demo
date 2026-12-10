@@ -1,12 +1,13 @@
 import { randomUUID } from 'crypto'
 import { NextRequest, NextResponse } from 'next/server'
 import { HOUSE_CALLBACK, POSTCODE_ASK } from '@/lib/ellie-copy'
-import { rememberNotified, wasNotified } from '@/lib/call-memory'
+import { rememberNotified, rememberTexted, textedOnCall, wasNotified } from '@/lib/call-memory'
+import { bookingConfirmationText, lastFour, pickTextRecipient } from '@/lib/caller-text'
 import { deliverOwnerCallReport } from '@/lib/call-report'
 import { summariseCall } from '@/lib/call-summary'
 import { notifyOwner, ownerBodyForBooking } from '@/lib/owner-notify'
 import { calculatePrice, formatPrice, houseClearancePrice, parseHouseSize, serviceSummary } from '@/lib/pricing'
-import { sendSms as deliverSms } from '@/lib/sms'
+import { sendSms as deliverSms, toE164 } from '@/lib/sms'
 import { demoForced, demoInsertBooking, demoTakenSlots, isSupabaseConfigured } from '@/lib/demo-store'
 import { anonServerClient } from '@/lib/supabase-server'
 import { sendConfirmationEmail } from '@/lib/resend'
@@ -177,8 +178,8 @@ async function getPrice(args: Args): Promise<string> {
 
 async function checkAvailability(args: Args): Promise<string> {
   const date = str(args.date)
-  if (!isValidDate(date)) throw new Error(`Date must be YYYY-MM-DD. Today in Kent is ${londonToday()}.`)
-  if (date < londonToday()) throw new Error(`That date is in the past. Today in Kent is ${londonToday()}.`)
+  if (!isValidDate(date)) throw new Error(`Date must be YYYY-MM-DD. Today in the UK is ${londonToday()}.`)
+  if (date < londonToday()) throw new Error(`That date is in the past. Today in the UK is ${londonToday()}.`)
   const taken = await takenSlots(date)
   const free = TIME_SLOTS.filter((s) => !taken.has(s))
   return free.length
@@ -206,7 +207,7 @@ async function createBooking(args: Args, ctx: ToolCtx): Promise<string> {
   }
   if (missing.length) throw new Error(`Missing or invalid: ${missing.join(', ')}. Slots are ${TIME_SLOTS.join(', ')}.`)
   if (!isValidDate(date) || date < londonToday()) {
-    throw new Error(`Invalid date. Today in Kent is ${londonToday()}.`)
+    throw new Error(`Invalid date. Today in the UK is ${londonToday()}.`)
   }
 
   const details = buildServiceDetails(args)
@@ -266,33 +267,80 @@ async function createBooking(args: Args, ctx: ToolCtx): Promise<string> {
   }
 
   const ref = saved.id.slice(0, 8).toUpperCase()
-  return `Booked. Reference ${ref}. ${serviceSummary(details)} on ${date}, arrival slot ${slot}, at ${saved.address}. Price ${formatPrice(saved.price)}. Now call send_sms to text the caller a short confirmation with this reference.`
+  const facts = `Booked. Reference ${ref}. ${serviceSummary(details)} on ${date}, arrival slot ${slot}, at ${saved.address}. Price ${formatPrice(saved.price)}.`
+
+  // Text the confirmation here, so it doesn't depend on a second tool call.
+  const recipient = pickTextRecipient({
+    requested: str(args.textNumber),
+    callerNumber: ctx.customerNumber,
+    contactNumber: phone,
+  })
+  const text = bookingConfirmationText({
+    name,
+    job: serviceSummary(details),
+    date,
+    slot: slot as string,
+    price: saved.price,
+    ref,
+  })
+  let sent = false
+  if (recipient) {
+    try {
+      const result = await deliverSms(recipient.to, text, 'caller')
+      sent = result.delivery === 'sent'
+      if (!sent) console.error('Vapi booking: confirmation SMS not sent', { delivery: result.delivery, detail: result.detail })
+    } catch (err) {
+      console.error('Vapi booking: confirmation SMS threw', err)
+    }
+    rememberTexted(ctx.callId, recipient.to, text, sent)
+  }
+
+  const nextSteps = 'Then ask if there is anything else you can help with, and wait for the answer. Do not end the call yet, and do not call send_sms.'
+  if (sent && recipient) {
+    const where = recipient.source === 'caller-id' ? 'the number they are calling from' : 'the number they asked for'
+    return `${facts} A confirmation text with the reference has been sent to ${where}, ending ${lastFour(recipient.to)}. Say the reference out loud once, slowly, and say the text is on its way. ${nextSteps}`
+  }
+  return `${facts} The confirmation text could not be sent just now, so do not say a text was sent. Say the reference out loud once, slowly, and say the team will confirm by text or a call. ${nextSteps}`
 }
 
 /**
- * Mid-call SMS confirmation (Apex Auto Works reel style).
- * Uses Twilio when TWILIO_ACCOUNT_SID / TWILIO_AUTH_TOKEN / TWILIO_FROM_NUMBER are set.
- * In DEMO_MODE or without Twilio creds, logs the body and returns success so demos still work.
+ * Resend or redirect the confirmation text. create_booking already texts the caller,
+ * so Ellie only needs this to resend, or to text a different number the caller asked for.
+ * Destination: args.to only if given, else the number the caller is ringing from.
+ * Sends via Twilio when TWILIO_ACCOUNT_SID / TWILIO_AUTH_TOKEN / TWILIO_FROM_NUMBER are set.
  */
-async function sendCallerSms(args: Args): Promise<string> {
-  const toRaw = str(args.to) || str(args.phone)
-  const message = str(args.message) || str(args.body)
-  if (!toRaw) throw new Error('Need a phone number (to) for the SMS.')
-  if (!message) throw new Error('Need a message body for the SMS.')
+async function sendCallerSms(args: Args, ctx: ToolCtx): Promise<string> {
+  const earlier = textedOnCall(ctx.callId)
+  const requested = str(args.to) || str(args.phone)
+  const to = toE164(requested) ?? toE164(ctx.customerNumber ?? '') ?? toE164(earlier?.to ?? '')
+  if (requested && !toE164(requested) && !ctx.customerNumber) {
+    throw new Error('That number does not look right. Ask the caller to repeat it, with the area code.')
+  }
+  if (!to) throw new Error('No number to text. Ask the caller for a mobile number.')
+
+  const custom = str(args.message) || str(args.body)
+  const message = custom || earlier?.text || ''
+  if (!message) throw new Error('No booking to confirm yet. Take the booking first.')
   if (message.length > 320) throw new Error('Keep the SMS under 320 characters.')
 
-  const result = await deliverSms(toRaw, message, 'caller')
-  if (result.delivery === 'failed') {
-    throw new Error(`${result.detail} Tell the caller the booking is confirmed and you'll text shortly.`)
+  if (!custom && earlier?.sent && earlier.to === to) {
+    return `The confirmation text was already sent to the number ending ${lastFour(to)}. Do not send it again. Carry on: ask if there is anything else.`
   }
-  return result.detail
+
+  const result = await deliverSms(to, message, 'caller')
+  if (result.delivery !== 'sent') {
+    console.error('Vapi send_sms: not sent', { delivery: result.delivery, detail: result.detail })
+    return 'The text could not be sent just now. Do not say it was sent. The booking is safe: say the team will confirm by text or a call.'
+  }
+  if (!custom) rememberTexted(ctx.callId, to, message, true)
+  return `Text sent to the number ending ${lastFour(to)}. Carry on: ask if there is anything else.`
 }
 
 const HANDLERS: Record<string, (a: Args, ctx: ToolCtx) => Promise<string>> = {
   get_price: (args) => getPrice(args),
   check_availability: (args) => checkAvailability(args),
   create_booking: (args, ctx) => createBooking(args, ctx),
-  send_sms: (args) => sendCallerSms(args),
+  send_sms: (args, ctx) => sendCallerSms(args, ctx),
 }
 
 export async function POST(req: NextRequest) {
@@ -306,6 +354,7 @@ export async function POST(req: NextRequest) {
       type?: string
       toolCallList?: ToolCall[]
       call?: { id?: string; customer?: { number?: string } }
+      customer?: { number?: string }
     }
   }
   try {
@@ -341,7 +390,7 @@ export async function POST(req: NextRequest) {
 
   const ctx: ToolCtx = {
     callId: message.call?.id,
-    customerNumber: message.call?.customer?.number,
+    customerNumber: message.call?.customer?.number ?? message.customer?.number,
   }
 
   const results = await Promise.all(
