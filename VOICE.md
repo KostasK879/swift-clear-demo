@@ -12,7 +12,7 @@ website (Supabase, or the in-memory demo store when `DEMO_MODE=1` or Supabase is
 
 ## What's new (matching the Instagram reels)
 
-1. **SMS confirmation mid-call** — after booking, Ellie calls `send_sms` and texts the caller a short summary (reference, date, slot, address, price). Uses Twilio when `TWILIO_*` env vars are set; otherwise logs the SMS and returns success (demo-safe).
+1. **SMS confirmation after booking** — `create_booking` texts the caller itself, to the number they are ringing from (`message.call.customer.number`), with a short summary (job, day, slot, price, reference). `send_sms` is only for a resend or a different number the caller asks for. Needs `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_FROM_NUMBER` (an E.164 number, or an alphanumeric sender such as `SwiftClear` for UK mobiles). Without them the text is only logged and Ellie says the team will confirm. `DEMO_MODE` does not stop live texts; `SMS_DRY_RUN=1` does.
 2. **Owner summary** — after a booking, and after a call that does not book, the server texts `OWNER_SMS_NUMBER` (same Twilio path). The wording is fixed. If the owner number or Twilio is missing, the text is logged and shown on `/admin`. A booking text is not sent again at the end of that same call.
 3. **Transfer to a human** — built-in Vapi `transferCall` to `HUMAN_TRANSFER_NUMBER`. If asked "are you AI?", she discloses and offers to transfer; if they want a person, she transfers.
 4. **Better voice** — ElevenLabs (`11labs`) Flash v2.5, default voice **Lily** (`pFZP5JQG7iQjIQuC4Bku`, British female). Override with `ELEVENLABS_VOICE_ID`. STT stays Deepgram `en-GB`.
