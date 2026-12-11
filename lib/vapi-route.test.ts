@@ -75,3 +75,13 @@ test('without Twilio creds the booking still succeeds and Ellie is told no text 
     process.env = saved
   }
 })
+
+test('check_availability returns the real weekday and a day list', async () => {
+  const res = await POST(hook('check_availability', { date: '2099-12-18' }, 'call-d'))
+  const { results } = (await res.json()) as { results: Array<{ result?: string; error?: string }> }
+  const out = results[0].result ?? results[0].error ?? ''
+  const wd = new Intl.DateTimeFormat('en-GB', { weekday: 'long', timeZone: 'UTC' }).format(new Date('2099-12-18T12:00:00Z'))
+  assert.ok(out.startsWith(`${wd} 18 December 2099 (2099-12-18)`), out)
+  assert.match(out, /Today is \w+ \d+ \w+/)
+  assert.match(out, /Upcoming days:/)
+})

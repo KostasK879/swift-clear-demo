@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { HOUSE_CALLBACK, POSTCODE_ASK } from '@/lib/ellie-copy'
 import { rememberNotified, rememberTexted, textedOnCall, wasNotified } from '@/lib/call-memory'
 import { bookingConfirmationText, lastFour, pickTextRecipient } from '@/lib/caller-text'
+import { dayLabel, londonTodayIso, upcomingDays } from '@/lib/day-label'
 import { deliverOwnerCallReport } from '@/lib/call-report'
 import { summariseCall } from '@/lib/call-summary'
 import { notifyOwner, ownerBodyForBooking } from '@/lib/owner-notify'
@@ -177,14 +178,18 @@ async function getPrice(args: Args): Promise<string> {
 }
 
 async function checkAvailability(args: Args): Promise<string> {
+  const today = londonTodayIso()
+  const calendar = `Today is ${dayLabel(today, today)} (${today}). Upcoming days: ${upcomingDays(today)}.`
   const date = str(args.date)
-  if (!isValidDate(date)) throw new Error(`Date must be YYYY-MM-DD. Today in the UK is ${londonToday()}.`)
-  if (date < londonToday()) throw new Error(`That date is in the past. Today in the UK is ${londonToday()}.`)
+  if (!isValidDate(date)) throw new Error(`Date must be YYYY-MM-DD. ${calendar}`)
+  if (date < today) throw new Error(`That date is in the past. ${calendar}`)
   const taken = await takenSlots(date)
   const free = TIME_SLOTS.filter((s) => !taken.has(s))
-  return free.length
-    ? `Free arrival slots on ${date}: ${free.join(', ')}.`
-    : `No slots left on ${date}. Offer the next day.`
+  const label = dayLabel(date, today)
+  const head = free.length
+    ? `${label} (${date}): free arrival slots ${free.join(', ')}.`
+    : `${label} (${date}): no slots left. Offer another day.`
+  return `${head} When you tell the caller the day, say exactly "${label}". Do not work out or change the weekday yourself. For create_booking use date ${date}. ${calendar}`
 }
 
 async function createBooking(args: Args, ctx: ToolCtx): Promise<string> {
@@ -267,7 +272,7 @@ async function createBooking(args: Args, ctx: ToolCtx): Promise<string> {
   }
 
   const ref = saved.id.slice(0, 8).toUpperCase()
-  const facts = `Booked. Reference ${ref}. ${serviceSummary(details)} on ${date}, arrival slot ${slot}, at ${saved.address}. Price ${formatPrice(saved.price)}.`
+  const facts = `Booked. Reference ${ref}. ${serviceSummary(details)} on ${dayLabel(date)}, arrival slot ${slot}, at ${saved.address}. Price ${formatPrice(saved.price)}.`
 
   // Text the confirmation here, so it doesn't depend on a second tool call.
   const recipient = pickTextRecipient({
