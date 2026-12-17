@@ -76,6 +76,52 @@ test('without Twilio creds the booking still succeeds and Ellie is told no text 
   }
 })
 
+test('get_price and create_booking use the homepage rates', async () => {
+  process.env.DEMO_MODE = '1'
+  delete process.env.VAPI_SECRET
+
+  async function tool(name: string, args: Record<string, unknown>, callId: string) {
+    const res = await POST(hook(name, args, callId, '+447700900123'))
+    const { results } = (await res.json()) as { results: Array<{ result?: string; error?: string }> }
+    return results[0].result ?? results[0].error ?? ''
+  }
+
+  const sofa = await tool('get_price', { category: 'furniture', items: [{ type: 'sofa', quantity: 1 }] }, 'call-price-sofa')
+  assert.equal(sofa, '1x Sofa / Armchair: £40 all-in (labour, loading, disposal and VAT included).')
+
+  const wardrobe = await tool('get_price', { category: 'furniture', items: [{ type: 'wardrobe', quantity: 2 }] }, 'call-price-wardrobe')
+  assert.equal(wardrobe, '2x Wardrobe: £80 all-in (labour, loading, disposal and VAT included).')
+
+  const fridge = await tool('get_price', { category: 'appliances', appliances: ['fridge', 'washing machine'] }, 'call-price-fridge')
+  assert.equal(fridge, 'Fridge / Fridge-Freezer, Washing Machine: £100 all-in (labour, loading, disposal and VAT included).')
+
+  const garden = await tool('get_price', { category: 'garden', loadSize: 'small' }, 'call-price-garden')
+  assert.match(garden, /Garden waste — Small load \(van quarter-full\): £50 all-in/)
+
+  const junk = await tool('get_price', { category: 'junk', loadSize: 'half' }, 'call-price-junk')
+  assert.match(junk, /General junk — Half load: £120 all-in/)
+
+  const rubble = await tool('get_price', { category: 'rubble', loadSize: 'full' }, 'call-price-rubble')
+  assert.match(rubble, /Construction rubble — Full load: £300 all-in/)
+
+  const booked = await tool(
+    'create_booking',
+    {
+      name: 'Sam Test',
+      phone: '07911123456',
+      address: '1 Test Street',
+      postcode: 'SW1A 1AA',
+      date: '2099-12-16',
+      slot: '8am',
+      category: 'furniture',
+      items: [{ type: 'sofa', quantity: 1 }],
+    },
+    'call-price-book',
+  )
+  assert.match(booked, /Price £40\./)
+  assert.equal(booked.includes('£70'), false)
+})
+
 test('check_availability returns the real weekday and a day list', async () => {
   const res = await POST(hook('check_availability', { date: '2099-12-18' }, 'call-d'))
   const { results } = (await res.json()) as { results: Array<{ result?: string; error?: string }> }
