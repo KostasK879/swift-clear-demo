@@ -1,7 +1,7 @@
 'use client'
 
 import type { ServiceDetails } from '@/types'
-import { calculatePrice, formatPrice, serviceSummary, FURNITURE_PRICES, APPLIANCE_PRICES, APPLIANCE_LABELS } from '@/lib/pricing'
+import { calculatePrice, formatPrice, serviceSummary, FURNITURE_PRICES, FURNITURE_UNIT_PRICE, APPLIANCE_PRICES, APPLIANCE_UNIT_PRICE, APPLIANCE_LABELS } from '@/lib/pricing'
 
 interface Props {
   details: ServiceDetails
@@ -35,7 +35,7 @@ export default function PriceStep({ details, onBack, onNext }: Props) {
             <div key={item.type} className="flex justify-between text-sm">
               <span style={{ color: 'var(--text-muted)' }}>{item.quantity}× {item.type.charAt(0).toUpperCase() + item.type.slice(1)}</span>
               <span className="font-medium" style={{ color: 'var(--text)' }}>
-                {formatPrice((FURNITURE_PRICES[item.type] ?? 50) * item.quantity)}
+                {formatPrice((FURNITURE_PRICES[item.type] ?? FURNITURE_UNIT_PRICE) * item.quantity)}
               </span>
             </div>
           ))}
@@ -48,7 +48,7 @@ export default function PriceStep({ details, onBack, onNext }: Props) {
           {details.category === 'appliances' && (details.applianceTypes ?? []).map(type => (
             <div key={type} className="flex justify-between text-sm">
               <span style={{ color: 'var(--text-muted)' }}>{APPLIANCE_LABELS[type] ?? type}</span>
-              <span className="font-medium">{formatPrice(APPLIANCE_PRICES[type] ?? 55)}</span>
+              <span className="font-medium">{formatPrice(APPLIANCE_PRICES[type] ?? APPLIANCE_UNIT_PRICE)}</span>
             </div>
           ))}
         </div>

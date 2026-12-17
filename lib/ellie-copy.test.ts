@@ -72,7 +72,19 @@ test('bereavement uses the gentle line and does not quote', () => {
 })
 
 test('a sofa still gets a real price', () => {
-  assert.match(reply('please collect a sofa').text, /£70/)
+  const text = reply('please collect a sofa').text
+  assert.match(text, /Sofa \/ Armchair £40/)
+  assert.equal(text.includes('£70'), false)
+})
+
+test('appliances and load categories use the homepage rates', () => {
+  const appliances = reply('please take a fridge and an oven').text
+  assert.match(appliances, /fridge £50/)
+  assert.match(appliances, /oven £50/)
+  assert.equal(appliances.includes('£70'), false)
+  assert.match(reply('garden waste please').text, /Garden waste: small load \(quarter van\) £50, half load £100, full load £180/)
+  assert.match(reply('we have some general junk').text, /General junk: small load \(quarter van\) £60, half load £120, full load £200/)
+  assert.match(reply('construction rubble from the build').text, /Construction rubble: small load \(quarter van\) £100, half load £180, full load £300/)
 })
 
 test('the drama number is never shown', () => {

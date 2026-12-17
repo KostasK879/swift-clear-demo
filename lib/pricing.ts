@@ -1,14 +1,20 @@
 import type { HouseSize, ServiceDetails } from '@/types'
 
+/** Homepage rate: every furniture item is £40. */
+export const FURNITURE_UNIT_PRICE = 40
+
+/** Homepage rate: every appliance is £50. */
+export const APPLIANCE_UNIT_PRICE = 50
+
 export const FURNITURE_PRICES: Record<string, number> = {
-  sofa: 70,
-  bed: 70,
-  wardrobe: 80,
-  table: 50,
-  chair: 40,
-  mattress: 65,
-  desk: 50,
-  other: 50,
+  sofa: FURNITURE_UNIT_PRICE,
+  bed: FURNITURE_UNIT_PRICE,
+  wardrobe: FURNITURE_UNIT_PRICE,
+  table: FURNITURE_UNIT_PRICE,
+  chair: FURNITURE_UNIT_PRICE,
+  mattress: FURNITURE_UNIT_PRICE,
+  desk: FURNITURE_UNIT_PRICE,
+  other: FURNITURE_UNIT_PRICE,
 }
 
 export const FURNITURE_LABELS: Record<string, string> = {
@@ -22,6 +28,7 @@ export const FURNITURE_LABELS: Record<string, string> = {
   other: 'Other Item',
 }
 
+/** Small-load prices are the homepage "from" prices. */
 export const LOAD_PRICES = {
   garden: { small: 50, half: 100, full: 180 },
   rubble: { small: 100, half: 180, full: 300 },
@@ -29,13 +36,13 @@ export const LOAD_PRICES = {
 } as const
 
 export const APPLIANCE_PRICES: Record<string, number> = {
-  fridge: 70,
-  washing_machine: 65,
-  dishwasher: 60,
-  oven: 55,
-  tumble_dryer: 65,
-  freezer: 65,
-  other: 55,
+  fridge: APPLIANCE_UNIT_PRICE,
+  washing_machine: APPLIANCE_UNIT_PRICE,
+  dishwasher: APPLIANCE_UNIT_PRICE,
+  oven: APPLIANCE_UNIT_PRICE,
+  tumble_dryer: APPLIANCE_UNIT_PRICE,
+  freezer: APPLIANCE_UNIT_PRICE,
+  other: APPLIANCE_UNIT_PRICE,
 }
 
 export const APPLIANCE_LABELS: Record<string, string> = {
@@ -129,7 +136,7 @@ export function calculatePrice(details: ServiceDetails): number {
 
   if (category === 'furniture') {
     return (details.items ?? []).reduce((sum, item) => {
-      const unitPrice = FURNITURE_PRICES[item.type] ?? 50
+      const unitPrice = FURNITURE_PRICES[item.type] ?? FURNITURE_UNIT_PRICE
       return sum + unitPrice * item.quantity
     }, 0)
   }
@@ -141,7 +148,7 @@ export function calculatePrice(details: ServiceDetails): number {
 
   if (category === 'appliances') {
     return (details.applianceTypes ?? []).reduce((sum, type) => {
-      return sum + (APPLIANCE_PRICES[type] ?? 55)
+      return sum + (APPLIANCE_PRICES[type] ?? APPLIANCE_UNIT_PRICE)
     }, 0)
   }
 

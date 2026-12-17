@@ -83,7 +83,7 @@ Check the terminal: you should see `[Ellie SMS DEMO]` with the body. The JSON re
 
 > **Ellie:** Hi, thanks for calling Swift Clear, this is Ellie, the AI assistant. Are you looking to get something cleared?
 > **You:** Yeah, I've got an old sofa and a fridge to get rid of.
-> **Ellie:** No problem. The sofa's seventy pounds and the fridge is seventy, so a hundred and forty all-in. What day suits you?
+> **Ellie:** No problem. The sofa's forty pounds and the fridge is fifty, so ninety all-in. What day suits you?
 > **You:** Friday?
 > **Ellie:** Friday I've got 10am, 12pm and 4pm free. Which works?
 > **You:** 10am. Deacon, 07700 900123, 12 High Street, E1 6AN.
