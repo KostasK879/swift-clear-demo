@@ -25,6 +25,7 @@ export default function ConfirmStep({ name, email, phone, address, date, timeSlo
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [refId, setRefId] = useState('')
+  const [emailSent, setEmailSent] = useState(false)
 
   async function handleSubmit() {
     setLoading(true)
@@ -38,6 +39,7 @@ export default function ConfirmStep({ name, email, phone, address, date, timeSlo
       const data = await res.json()
       if (!res.ok) throw new Error(data.error ?? 'Something went wrong')
       setRefId(data.booking.id.slice(0, 8).toUpperCase())
+      setEmailSent(Boolean(data.emailSent))
       setSubmitted(true)
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : 'Something went wrong')
@@ -56,7 +58,11 @@ export default function ConfirmStep({ name, email, phone, address, date, timeSlo
         </div>
         <h2 className="font-display text-3xl font-bold mb-2" style={{ color: 'var(--green)', letterSpacing: '-0.02em' }}>Visit booked</h2>
         <p className="text-sm mb-1" style={{ color: 'var(--text-muted)' }}>Reference: <span className="font-mono font-bold" style={{ color: 'var(--green)' }}>AH-{refId}</span></p>
-        <p className="text-sm mb-8" style={{ color: 'var(--text-muted)' }}>A confirmation email has been sent to <strong>{email}</strong></p>
+        <p className="text-sm mb-8" style={{ color: 'var(--text-muted)' }}>
+          {emailSent
+            ? <>A confirmation email has been sent to <strong>{email}</strong></>
+            : <>Keep this reference. The team will confirm the visit by text or email.</>}
+        </p>
         <div className="rounded-2xl p-6 mb-6 text-left" style={{ background: 'var(--cream-dark)', border: '1px solid rgba(28,43,58,0.1)' }}>
           <div className="grid sm:grid-cols-2 gap-3 text-sm">
             <div><span style={{ color: 'var(--text-muted)' }}>Name</span><br /><strong>{name}</strong></div>
