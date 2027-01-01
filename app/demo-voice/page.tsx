@@ -1,10 +1,11 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
+import { BRAND_NAME } from '@/lib/brand'
 import { ELLIE_CALL_LABEL, phoneDisplay, phoneTelHref } from '@/lib/site-phone'
 
 export const metadata: Metadata = {
-  title: 'Call Ellie | Swift Clear',
-  description: 'Ellie is the AI phone receptionist for Swift Clear. Call the number on the site.',
+  title: `Call Ellie | ${BRAND_NAME}`,
+  description: `Ellie is the AI phone receptionist for ${BRAND_NAME}. Call the number on the site.`,
 }
 
 export default function DemoVoicePage() {
@@ -16,14 +17,14 @@ export default function DemoVoicePage() {
         <div className="max-w-3xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-full flex items-center justify-center" style={{ background: 'var(--amber)' }}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" />
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 3c2 3 2 5 0 8 3-1 6 1 6 5a6 6 0 11-12 0c0-4 3-6 6-5-2-3-2-5 0-8z" />
               </svg>
             </div>
-            <span className="font-display font-bold text-xl text-white tracking-tight">Swift Clear</span>
+            <span className="font-display font-bold text-xl text-white tracking-tight">{BRAND_NAME}</span>
           </Link>
           <Link href="/quote" className="btn-amber text-sm" style={{ padding: '8px 16px', fontSize: '0.875rem' }}>
-            Get a Quote
+            Book a visit
           </Link>
         </div>
       </header>
@@ -36,8 +37,8 @@ export default function DemoVoicePage() {
           Call Ellie
         </h1>
         <p className="text-lg text-stone-700 mb-8 leading-relaxed">
-          Ellie is the AI receptionist for Swift Clear. She answers the phone, quotes from the price list,
-          checks free slots, books a collection, and texts you a summary afterwards. She is not a button on the website.
+          Ellie is the AI receptionist for {BRAND_NAME}. She answers the phone, checks free slots,
+          books a free survey or engineer visit, and texts you a summary afterwards. She is not a button on the website.
         </p>
 
         <section className="rounded-2xl p-4 sm:p-6 mb-6 shadow-sm border border-stone-200 bg-white">
@@ -51,9 +52,9 @@ export default function DemoVoicePage() {
             </a>
           </p>
           <p className="text-sm text-stone-600 leading-relaxed">
-            Import that number into Vapi and set the inbound assistant to Swift Clear Receptionist.
-            After you change <code className="bg-stone-100 px-1 rounded">vapi/assistant.json</code>, run{' '}
-            <code className="bg-stone-100 px-1 rounded">scripts/setup-vapi.mjs</code> so the live assistant picks up the new phone manner.
+            Import that number into Vapi and set the inbound assistant to {BRAND_NAME} Receptionist.
+            After you change <code className="bg-stone-100 px-1 rounded">vapi/assistant.json</code> or the tool schemas in{' '}
+            <code className="bg-stone-100 px-1 rounded">vapi/tools.json</code>, update the live assistant and tools so Ellie uses the heating booking fields.
           </p>
         </section>
 
@@ -74,7 +75,7 @@ export default function DemoVoicePage() {
           <p className="text-stone-700 leading-relaxed">
             Every call or booking logs a summary for you. Set <code className="bg-stone-100 px-1 rounded">OWNER_SMS_NUMBER</code> and the Twilio
             keys and it is texted to that mobile. Open <Link href="/admin" className="underline font-medium" style={{ color: 'var(--green)' }}>Admin</Link> to
-            see the texts and the house-clearance prices, which stay blank until you set them.
+            see the texts and the visits Ellie has booked.
           </p>
         </section>
 

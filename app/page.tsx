@@ -1,11 +1,20 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
+import { BRAND_EMAIL, BRAND_NAME, GAS_EMERGENCY_LINE, GAS_EMERGENCY_NUMBER } from '@/lib/brand'
 import { ELLIE_CALL_LABEL, phoneDisplay, phoneTelHref } from '@/lib/site-phone'
 
 function PhoneIcon({ size = 16 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 9.82a19.79 19.79 0 01-3.07-8.67A2 2 0 012 1h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L6.09 8.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z" />
+    </svg>
+  )
+}
+
+function FlameIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 3c2 3 2 5 0 8 3-1 6 1 6 5a6 6 0 11-12 0c0-4 3-6 6-5-2-3-2-5 0-8z" />
     </svg>
   )
 }
@@ -37,11 +46,9 @@ function Nav() {
       <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
         <Link href="/" className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-full flex items-center justify-center" style={{ background: 'var(--amber)' }}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" />
-            </svg>
+            <FlameIcon size={16} />
           </div>
-          <span className="font-display font-bold text-xl text-white tracking-tight">Swift Clear</span>
+          <span className="font-display font-bold text-lg sm:text-xl text-white tracking-tight">{BRAND_NAME}</span>
         </Link>
         <nav className="hidden md:flex items-center gap-8">
           <a href="#services" className="text-sm font-medium text-white/70 hover:text-white transition-colors">Services</a>
@@ -50,9 +57,9 @@ function Nav() {
             <PhoneIcon size={14} />
             <span>{phoneDisplay()}</span>
           </PhoneLink>
-          <Link href="/quote" className="btn-amber text-sm px-5 py-2.5" style={{ padding: '10px 20px', fontSize: '0.875rem' }}>Get a Quote</Link>
+          <Link href="/quote" className="btn-amber text-sm px-5 py-2.5" style={{ padding: '10px 20px', fontSize: '0.875rem' }}>Book a visit</Link>
         </nav>
-        <Link href="/quote" className="md:hidden btn-amber shrink-0" style={{ padding: '8px 16px', fontSize: '0.875rem' }}>Quote</Link>
+        <Link href="/quote" className="md:hidden btn-amber shrink-0" style={{ padding: '8px 16px', fontSize: '0.875rem' }}>Book</Link>
       </div>
       <PhoneLink className="md:hidden flex items-center justify-center gap-2 px-4 py-2.5 text-center text-white border-t border-white/15 min-h-[44px]">
         <PhoneIcon size={16} />
@@ -68,29 +75,28 @@ function Nav() {
 function Hero() {
   return (
     <section className="grain-overlay relative overflow-hidden" style={{ background: 'var(--green)', minHeight: '560px' }}>
-      {/* Radial gradient blobs */}
       <div className="absolute inset-0 pointer-events-none" style={{ zIndex: 0 }}>
-        <div className="absolute" style={{ width: '600px', height: '600px', top: '-150px', right: '-100px', background: 'radial-gradient(circle, rgba(61,122,93,0.5) 0%, transparent 70%)', borderRadius: '50%' }} />
-        <div className="absolute" style={{ width: '400px', height: '400px', bottom: '-100px', left: '10%', background: 'radial-gradient(circle, rgba(224,139,32,0.12) 0%, transparent 70%)', borderRadius: '50%' }} />
+        <div className="absolute" style={{ width: '600px', height: '600px', top: '-150px', right: '-100px', background: 'radial-gradient(circle, rgba(61,90,115,0.5) 0%, transparent 70%)', borderRadius: '50%' }} />
+        <div className="absolute" style={{ width: '400px', height: '400px', bottom: '-100px', left: '10%', background: 'radial-gradient(circle, rgba(196,92,38,0.16) 0%, transparent 70%)', borderRadius: '50%' }} />
       </div>
 
       <div className="relative max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-20 md:py-32 flex flex-col md:flex-row items-center gap-8 md:gap-12" style={{ zIndex: 2 }}>
         <div className="flex-1 text-center md:text-left">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold mb-6 animate-fade-up" style={{ background: 'rgba(224,139,32,0.2)', color: 'var(--amber)', border: '1px solid rgba(224,139,32,0.3)' }}>
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold mb-6 animate-fade-up" style={{ background: 'rgba(196,92,38,0.2)', color: '#f0c2a4', border: '1px solid rgba(196,92,38,0.35)' }}>
             <span className="w-1.5 h-1.5 rounded-full bg-amber-400 inline-block animate-pulse" />
-            Same-day collection available across Kent
+            Gas Safe engineers · free survey visits
           </div>
           <h1 className="font-display text-3xl sm:text-4xl md:text-6xl font-bold text-white leading-tight tracking-tight mb-5 animate-fade-up delay-100" style={{ letterSpacing: '-0.03em', lineHeight: '1.1' }}>
-            Kent&apos;s fastest<br />
-            <span style={{ color: 'var(--amber)' }}>waste removal</span><br />
-            service
+            Boilers, heating<br />
+            <span style={{ color: 'var(--amber)' }}>and gas work</span><br />
+            done properly
           </h1>
           <p className="text-base sm:text-lg text-white/70 mb-8 max-w-lg mx-auto md:mx-0 animate-fade-up delay-200" style={{ lineHeight: '1.7' }}>
-            Furniture, garden waste, construction rubble, junk, and appliances — cleared fast, responsibly, and at a fair price.
+            Installs, breakdowns, servicing, landlord certificates, heat pumps and radiators. Call Ellie to book a free visit.
           </p>
           <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center md:justify-start w-full sm:w-auto animate-fade-up delay-300">
             <Link href="/quote" className="btn-amber w-full sm:w-auto order-2 sm:order-1">
-              Get a Free Quote →
+              Book a free visit →
             </Link>
             <PhoneLink className="btn-outline w-full sm:w-auto h-auto order-1 sm:order-2">
               <PhoneIcon size={18} />
@@ -101,7 +107,7 @@ function Hero() {
             </PhoneLink>
           </div>
           <div className="flex flex-wrap gap-6 mt-10 justify-center md:justify-start animate-fade-up delay-400">
-            {['Fully licensed', 'Fully insured', '5★ rated', 'Eco-friendly'].map(badge => (
+            {['Gas Safe registered', 'Fully insured', 'Free surveys', 'UK coverage'].map(badge => (
               <div key={badge} className="flex items-center gap-1.5 text-white/60 text-sm">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
                 {badge}
@@ -110,14 +116,13 @@ function Hero() {
           </div>
         </div>
 
-        {/* Stats panel */}
         <div className="flex-shrink-0 w-full md:w-72 animate-fade-up delay-300">
           <div className="rounded-2xl p-6 grid grid-cols-2 gap-4" style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', backdropFilter: 'blur(8px)' }}>
             {[
-              { val: '2,400+', label: 'Loads cleared' },
+              { val: 'Gas Safe', label: 'Registered engineers' },
               { val: '4.9★', label: 'Google rating' },
-              { val: 'Same day', label: 'Collection available' },
-              { val: '100%', label: 'Eco disposal' },
+              { val: 'Free', label: 'Survey visits' },
+              { val: '24/7', label: 'Ellie answers' },
             ].map(s => (
               <div key={s.label} className="text-center p-4 rounded-xl" style={{ background: 'rgba(255,255,255,0.05)' }}>
                 <div className="font-display text-2xl font-bold" style={{ color: 'var(--amber)' }}>{s.val}</div>
@@ -132,56 +137,12 @@ function Hero() {
 }
 
 const SERVICES = [
-  {
-    icon: (
-      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <rect x="2" y="7" width="20" height="14" rx="2" /><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2" />
-      </svg>
-    ),
-    title: 'Furniture Removal',
-    desc: 'Sofas, beds, wardrobes, tables — single items or full house clearances.',
-    from: '£40 per item',
-  },
-  {
-    icon: (
-      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M12 2a10 10 0 0110 10" /><path d="M12 2C6.48 2 2 6.48 2 12" /><circle cx="12" cy="12" r="3" /><path d="M12 8v1M12 15v1M8 12H9M15 12h1" />
-      </svg>
-    ),
-    title: 'Garden Waste',
-    desc: 'Soil, grass, branches, shrubs — we take it all away, sorted for composting.',
-    from: 'From £50',
-  },
-  {
-    icon: (
-      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <polygon points="12 2 2 7 12 12 22 7 12 2" /><polyline points="2 17 12 22 22 17" /><polyline points="2 12 12 17 22 12" />
-      </svg>
-    ),
-    title: 'Construction Rubble',
-    desc: 'Bricks, concrete, plasterboard, tiles — for builders, renovators, and tradespeople.',
-    from: 'From £100',
-  },
-  {
-    icon: (
-      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14H6L5 6" /><path d="M10 11v6M14 11v6" />
-      </svg>
-    ),
-    title: 'General Junk',
-    desc: 'Old toys, clothes, office clutter, books — anything you need gone.',
-    from: 'From £60',
-  },
-  {
-    icon: (
-      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <rect x="2" y="3" width="20" height="14" rx="2" /><line x1="8" y1="21" x2="16" y2="21" /><line x1="12" y1="17" x2="12" y2="21" />
-      </svg>
-    ),
-    title: 'Appliance Removal',
-    desc: 'Fridges, washing machines, ovens — safely disconnected and responsibly recycled.',
-    from: '£50 per item',
-  },
+  { title: 'Boiler installs', desc: 'New boilers and replacements, surveyed first so the quote matches the property.' },
+  { title: 'Repairs and breakdowns', desc: 'No heating or hot water? We book an engineer visit and get the system checked.' },
+  { title: 'Boiler servicing', desc: 'Annual servicing to keep the boiler safe, efficient and under warranty where required.' },
+  { title: 'Gas safety certificates', desc: 'Landlord gas safety checks and certificates, booked around tenant access.' },
+  { title: 'Heat pumps', desc: 'Air source heat pump surveys and installs for homes looking to move off a gas boiler.' },
+  { title: 'Radiators and controls', desc: 'Radiator work, power flushing, and smart thermostats fitted by the same team.' },
 ]
 
 function Services() {
@@ -189,32 +150,16 @@ function Services() {
     <section id="services" className="py-14 sm:py-20 px-4 sm:px-6">
       <div className="max-w-6xl mx-auto">
         <div className="text-center mb-12">
-          <p className="text-sm font-semibold uppercase tracking-widest mb-3" style={{ color: 'var(--amber)' }}>What we remove</p>
-          <h2 className="font-display text-3xl md:text-4xl font-bold" style={{ color: 'var(--green)', letterSpacing: '-0.02em' }}>Every type of waste, cleared fast</h2>
+          <p className="text-sm font-semibold uppercase tracking-widest mb-3" style={{ color: 'var(--amber)' }}>What we do</p>
+          <h2 className="font-display text-3xl md:text-4xl font-bold" style={{ color: 'var(--green)', letterSpacing: '-0.02em' }}>Heating work, from a first visit to a new boiler</h2>
         </div>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {SERVICES.map(s => (
-            <div key={s.title} className="group rounded-2xl p-5 transition-all duration-200 hover:-translate-y-0.5" style={{ background: '#fff', border: '1px solid var(--cream-dark)', boxShadow: '0 2px 12px rgba(27,58,45,0.06), 0 1px 3px rgba(27,58,45,0.04)' }}>
-              <div className="flex items-start gap-4">
-                <div className="w-11 h-11 rounded-xl flex-shrink-0 flex items-center justify-center" style={{ background: '#e8f0ec', color: 'var(--green)' }}>
-                  {s.icon}
-                </div>
-                <div>
-                  <h3 className="font-display font-bold text-lg mb-1" style={{ color: 'var(--green)' }}>{s.title}</h3>
-                  <p className="text-sm mb-2" style={{ color: 'var(--text-muted)', lineHeight: '1.6' }}>{s.desc}</p>
-                  <div className="text-sm font-bold" style={{ color: 'var(--amber)' }}>{s.from}</div>
-                </div>
-              </div>
+            <div key={s.title} className="group rounded-2xl p-5 transition-all duration-200 hover:-translate-y-0.5" style={{ background: '#fff', border: '1px solid var(--cream-dark)', boxShadow: '0 2px 12px rgba(28,43,58,0.06), 0 1px 3px rgba(28,43,58,0.04)' }}>
+              <h3 className="font-display font-bold text-lg mb-1" style={{ color: 'var(--green)' }}>{s.title}</h3>
+              <p className="text-sm" style={{ color: 'var(--text-muted)', lineHeight: '1.6' }}>{s.desc}</p>
             </div>
           ))}
-          {/* CTA card */}
-          <div className="rounded-2xl p-7 flex flex-col justify-between grain-overlay" style={{ background: 'var(--green)', boxShadow: '0 2px 12px rgba(27,58,45,0.18)' }}>
-            <div>
-              <h3 className="font-display font-bold text-xl text-white mb-2">Not sure what you need?</h3>
-              <p className="text-sm text-white/60 mb-6" style={{ lineHeight: '1.6' }}>Tell us what you have and we&apos;ll sort it — mixed loads welcome.</p>
-            </div>
-            <Link href="/quote" className="btn-amber" style={{ alignSelf: 'flex-start' }}>Get a quote →</Link>
-          </div>
         </div>
       </div>
     </section>
@@ -223,9 +168,9 @@ function Services() {
 
 function HowItWorks() {
   const steps = [
-    { num: '01', title: 'Get your quote', desc: 'Select your items or waste type, see an instant price, and pick a date and time that suits you.' },
-    { num: '02', title: 'We arrive on time', desc: 'Our licensed team turns up at your chosen slot — fully equipped and ready to load.' },
-    { num: '03', title: 'Job done', desc: "We clear everything, leave the area clean, and send your receipt. No mess, no fuss." },
+    { num: '01', title: 'Tell us the job', desc: 'Call Ellie or use the booking form. Say whether it is a breakdown, a service, a new boiler, or another heating job.' },
+    { num: '02', title: 'Pick a visit', desc: 'Choose a free arrival slot. Surveys and engineer visits are free, and we confirm the time by text.' },
+    { num: '03', title: 'Engineer attends', desc: 'A Gas Safe engineer arrives, checks the system, and talks you through the next step. No price is quoted until the job has been seen.' },
   ]
 
   return (
@@ -241,7 +186,7 @@ function HowItWorks() {
               {i < steps.length - 1 && (
                 <div className="hidden md:block absolute top-8 left-[calc(50%+40px)] right-0 h-px" style={{ background: 'var(--green)', opacity: 0.15 }} />
               )}
-              <div className="rounded-2xl p-8" style={{ background: '#fff', border: '1px solid var(--cream-dark)', boxShadow: '0 2px 12px rgba(27,58,45,0.05)' }}>
+              <div className="rounded-2xl p-8" style={{ background: '#fff', border: '1px solid var(--cream-dark)', boxShadow: '0 2px 12px rgba(28,43,58,0.05)' }}>
                 <div className="font-display text-4xl font-bold mb-4" style={{ color: 'var(--amber)', opacity: 0.5 }}>{step.num}</div>
                 <h3 className="font-display font-bold text-xl mb-3" style={{ color: 'var(--green)' }}>{step.title}</h3>
                 <p className="text-sm" style={{ color: 'var(--text-muted)', lineHeight: '1.7' }}>{step.desc}</p>
@@ -256,10 +201,10 @@ function HowItWorks() {
 
 function WhyUs() {
   const items = [
-    { icon: '✓', title: 'Fully licensed & insured', desc: 'Environment Agency registered waste carrier. Full public liability insurance.' },
-    { icon: '⚡', title: 'Same-day available', desc: 'Book before 10am for same-day collection across most Kent postcodes.' },
-    { icon: '♻', title: 'Eco-responsible disposal', desc: '95% of waste recycled or reused — we never fly-tip.' },
-    { icon: '💷', title: 'No hidden charges', desc: 'The price you see is the price you pay. No surprises on the day.' },
+    { icon: '✓', title: 'Gas Safe engineers', desc: 'Gas work is carried out by Gas Safe registered engineers. Ask to see ID on the day.' },
+    { icon: '⚡', title: 'Breakdown visits', desc: 'If the heating is off, we look for the next free slot and get an engineer booked in.' },
+    { icon: '🏠', title: 'Landlords welcome', desc: 'Gas safety certificates, access notes, and a clear visit time for tenants.' },
+    { icon: '📋', title: 'Free survey visits', desc: 'We see the property first. You get a quote after the visit, with no figure guessed on the phone.' },
   ]
 
   return (
@@ -267,15 +212,15 @@ function WhyUs() {
       <div className="max-w-6xl mx-auto grid md:grid-cols-2 gap-16 items-center">
         <div>
           <p className="text-sm font-semibold uppercase tracking-widest mb-3" style={{ color: 'var(--amber)' }}>Why choose us</p>
-          <h2 className="font-display text-3xl md:text-4xl font-bold mb-6" style={{ color: 'var(--green)', letterSpacing: '-0.02em' }}>Trusted by thousands of Kent homes</h2>
+          <h2 className="font-display text-3xl md:text-4xl font-bold mb-6" style={{ color: 'var(--green)', letterSpacing: '-0.02em' }}>A straightforward heating firm</h2>
           <p className="mb-8" style={{ color: 'var(--text-muted)', lineHeight: '1.7' }}>
-            We&apos;ve been clearing Kent. Whether it&apos;s a single sofa or a full house clear, we show up, work hard, and leave things clean.
+            Whether the boiler has stopped or you want a replacement quote, we book a visit, turn up, and explain the work in plain English.
           </p>
-          <Link href="/quote" className="btn-amber w-full sm:w-auto">Book your collection →</Link>
+          <Link href="/quote" className="btn-amber w-full sm:w-auto">Book a visit →</Link>
         </div>
         <div className="grid sm:grid-cols-2 gap-5">
           {items.map(item => (
-            <div key={item.title} className="rounded-xl p-6" style={{ background: 'var(--cream-dark)', border: '1px solid rgba(27,58,45,0.1)' }}>
+            <div key={item.title} className="rounded-xl p-6" style={{ background: 'var(--cream-dark)', border: '1px solid rgba(28,43,58,0.1)' }}>
               <div className="text-2xl mb-3">{item.icon}</div>
               <h3 className="font-display font-bold text-base mb-2" style={{ color: 'var(--green)' }}>{item.title}</h3>
               <p className="text-sm" style={{ color: 'var(--text-muted)', lineHeight: '1.6' }}>{item.desc}</p>
@@ -289,9 +234,9 @@ function WhyUs() {
 
 function Testimonials() {
   const reviews = [
-    { name: 'Sarah T.', location: 'Kent', stars: 5, text: "Used Swift Clear for a full house clearance before moving. The team arrived on time, worked quickly and were incredibly polite. Left the place spotless. Would use again in a heartbeat." },
-    { name: 'Marcus B.', location: 'Hackney', stars: 5, text: "Needed an old sofa and fridge taken away same day. Booked online at 8am, they were there by 10. Pricing was clear, no nonsense. Exactly what you want from a clearance company." },
-    { name: 'Priya K.', location: 'Bromley', stars: 5, text: "After a kitchen renovation I had a mountain of rubble and old units. Swift Clear sorted it in one visit. Quoted online, paid online, done. Brilliant service." },
+    { name: 'Sarah T.', location: 'Manchester', stars: 5, text: 'Boiler stopped on a Sunday evening. Ellie booked an engineer for Monday morning, and they had the heating back on the same visit. Clear, calm, no fuss.' },
+    { name: 'Marcus B.', location: 'Leeds', stars: 5, text: 'Needed a landlord gas safety certificate between tenancies. The visit was booked quickly and the paperwork arrived the same day.' },
+    { name: 'Priya K.', location: 'Bristol', stars: 5, text: 'Had a free survey for a new boiler. The engineer explained the options without pushing, and the install date was kept.' },
   ]
 
   return (
@@ -303,7 +248,7 @@ function Testimonials() {
         </div>
         <div className="grid md:grid-cols-3 gap-6">
           {reviews.map(r => (
-            <div key={r.name} className="rounded-2xl p-7 flex flex-col" style={{ background: '#fff', boxShadow: '0 2px 16px rgba(27,58,45,0.07)' }}>
+            <div key={r.name} className="rounded-2xl p-7 flex flex-col" style={{ background: '#fff', boxShadow: '0 2px 16px rgba(28,43,58,0.07)' }}>
               <div className="flex gap-1 mb-4">
                 {Array.from({ length: r.stars }).map((_, i) => (
                   <svg key={i} width="16" height="16" viewBox="0 0 24 24" fill="var(--amber)" stroke="none"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" /></svg>
@@ -326,10 +271,10 @@ function CtaBanner() {
   return (
     <section className="py-14 sm:py-20 px-4 sm:px-6 grain-overlay" style={{ background: 'var(--green)' }}>
       <div className="relative max-w-3xl mx-auto text-center" style={{ zIndex: 2 }}>
-        <h2 className="font-display text-2xl sm:text-3xl md:text-5xl font-bold text-white mb-4" style={{ letterSpacing: '-0.03em' }}>Ready to clear it out?</h2>
-        <p className="text-white/60 text-lg mb-8">Get an instant quote in 60 seconds — no forms to fill, no calls required.</p>
+        <h2 className="font-display text-2xl sm:text-3xl md:text-5xl font-bold text-white mb-4" style={{ letterSpacing: '-0.03em' }}>Need an engineer?</h2>
+        <p className="text-white/60 text-lg mb-8">Book a free visit online, or call Ellie and she will find a slot.</p>
         <Link href="/quote" className="btn-amber text-lg" style={{ padding: '16px 36px', fontSize: '1.05rem' }}>
-          Get my free quote →
+          Book a free visit →
         </Link>
       </div>
     </section>
@@ -338,23 +283,21 @@ function CtaBanner() {
 
 function Footer() {
   return (
-    <footer style={{ background: '#0f1f18', color: 'rgba(255,255,255,0.5)' }}>
+    <footer style={{ background: '#101820', color: 'rgba(255,255,255,0.5)' }}>
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 grid md:grid-cols-3 gap-8">
         <div>
           <div className="flex items-center gap-2 mb-4">
             <div className="w-7 h-7 rounded-full flex items-center justify-center" style={{ background: 'var(--amber)' }}>
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" />
-              </svg>
+              <FlameIcon size={13} />
             </div>
-            <span className="font-display font-bold text-lg text-white">Swift Clear</span>
+            <span className="font-display font-bold text-lg text-white">{BRAND_NAME}</span>
           </div>
-          <p className="text-sm" style={{ lineHeight: '1.7' }}>Kent&apos;s trusted waste removal service. Licensed, insured, and eco-responsible.</p>
+          <p className="text-sm" style={{ lineHeight: '1.7' }}>Fictional demo heating firm. Gas Safe engineers for boilers, servicing, certificates and heat pumps.</p>
         </div>
         <div>
           <h4 className="text-white font-semibold mb-4 text-sm">Services</h4>
           <ul className="space-y-2 text-sm">
-            {['Furniture Removal', 'Garden Waste', 'Construction Rubble', 'General Junk', 'Appliance Removal'].map(s => (
+            {['Boiler installs', 'Repairs and breakdowns', 'Servicing', 'Gas safety certificates', 'Heat pumps'].map(s => (
               <li key={s}><Link href="/quote" className="hover:text-white transition-colors">{s}</Link></li>
             ))}
           </ul>
@@ -365,18 +308,19 @@ function Footer() {
             <li>
               <PhoneLink className="hover:text-white transition-colors">
                 <span className="block">{ELLIE_CALL_LABEL}</span>
-                <span className="block mt-1 text-white">📞 {phoneDisplay()}</span>
+                <span className="block mt-1 text-white">{phoneDisplay()}</span>
               </PhoneLink>
             </li>
-            <li>✉ <a href="mailto:info@swiftclear.co.uk" className="hover:text-white transition-colors">info@swiftclear.co.uk</a></li>
-            <li>📍 Kent, UK</li>
+            <li><a href={`mailto:${BRAND_EMAIL}`} className="hover:text-white transition-colors">{BRAND_EMAIL}</a></li>
+            <li>United Kingdom</li>
+            <li className="pt-2 text-xs leading-relaxed">{GAS_EMERGENCY_LINE}</li>
             <li className="pt-2"><Link href="/admin" className="text-xs opacity-40 hover:opacity-70 transition-opacity">Admin</Link></li>
           </ul>
         </div>
       </div>
       <div className="border-t max-w-6xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row justify-between items-center gap-2 text-xs text-center sm:text-left" style={{ borderColor: 'rgba(255,255,255,0.08)' }}>
-        <span>© 2025 Swift Clear Ltd. All rights reserved.</span>
-        <span>Environment Agency Licence No. CBDU123456</span>
+        <span>© 2027 {BRAND_NAME}. Fictional demo company.</span>
+        <span>Gas emergency: {GAS_EMERGENCY_NUMBER}</span>
       </div>
     </footer>
   )

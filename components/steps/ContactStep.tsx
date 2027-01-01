@@ -57,7 +57,7 @@ export default function ContactStep({
       <div className="rounded-xl p-4 mb-6 flex items-start gap-3" style={{ background: 'var(--cream-dark)', border: '1px solid rgba(27,58,45,0.08)' }}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--green)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mt-0.5 flex-shrink-0"><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg>
         <p className="text-xs" style={{ color: 'var(--text-muted)', lineHeight: '1.6' }}>
-          Your details are only used to confirm your booking and send a receipt. We never share your information with third parties.
+          Your details are only used to confirm your visit. We never share your information with third parties.
         </p>
       </div>
 

@@ -1,24 +1,25 @@
 import { randomUUID } from 'crypto'
 import { NextRequest, NextResponse } from 'next/server'
-import { HOUSE_CALLBACK, POSTCODE_ASK } from '@/lib/ellie-copy'
+import { FREE_VISIT_LINE, POSTCODE_ASK } from '@/lib/ellie-copy'
 import { rememberNotified, rememberTexted, textedOnCall, wasNotified } from '@/lib/call-memory'
 import { bookingConfirmationText, lastFour, pickTextRecipient } from '@/lib/caller-text'
 import { dayLabel, londonTodayIso, upcomingDays } from '@/lib/day-label'
 import { deliverOwnerCallReport } from '@/lib/call-report'
 import { summariseCall } from '@/lib/call-summary'
+import { buildJobDetails, jobSummary, recoverNotesFromAddress } from '@/lib/jobs'
 import { notifyOwner, ownerBodyForBooking } from '@/lib/owner-notify'
-import { calculatePrice, formatPrice, houseClearancePrice, parseHouseSize, serviceSummary } from '@/lib/pricing'
 import { sendSms as deliverSms, toE164 } from '@/lib/sms'
 import { demoForced, demoInsertBooking, demoTakenSlots, isSupabaseConfigured } from '@/lib/demo-store'
 import { anonServerClient } from '@/lib/supabase-server'
 import { sendConfirmationEmail } from '@/lib/resend'
 import { TIME_SLOTS } from '@/types'
-import type { Booking, ServiceCategory, ServiceDetails, TimeSlot } from '@/types'
+import type { Booking, TimeSlot } from '@/types'
 
 /**
- * Vapi webhook for the Swift Clear phone receptionist.
- * Handles tool-calls for get_price, check_availability, create_booking and send_sms,
- * and emails the owner a summary on end-of-call-report.
+ * Vapi webhook for the Ashcombe Heating & Gas phone receptionist.
+ * Handles tool-calls for check_availability, create_booking and send_sms.
+ * get_price is kept so an old tool call does not fail; it never quotes a figure.
+ * Emails the owner a summary on end-of-call-report.
  * Every tool result is returned with HTTP 200 (Vapi ignores non-2xx bodies).
  * End-of-call reports always return 200, including when email or SMS fails.
  * If VAPI_SECRET is set, the request must carry a matching `x-vapi-secret` header.
@@ -32,9 +33,6 @@ interface ToolCall {
   id: string
   function?: { name?: string; arguments?: Args | string }
 }
-
-const CATEGORIES: ServiceCategory[] = ['furniture', 'garden', 'rubble', 'junk', 'appliances', 'house']
-const LOAD_SIZES = ['small', 'half', 'full'] as const
 
 function shouldUseDemo(): boolean {
   return demoForced() || !isSupabaseConfigured()
@@ -54,68 +52,6 @@ function parseArgs(raw: Args | string | undefined): Args {
 
 function str(v: unknown): string {
   return typeof v === 'string' ? v.trim() : typeof v === 'number' ? String(v) : ''
-}
-
-function normaliseKey(v: string): string {
-  return v.toLowerCase().trim().replace(/[\s-]+/g, '_').replace(/s$/, '')
-}
-
-function normaliseCategory(v: string): string {
-  const key = v.toLowerCase().trim().replace(/[\s-]+/g, '_')
-  if (key === 'house' || key === 'houses' || key === 'home' || key === 'homes') return 'house'
-  return key.replace(/s$/, '')
-}
-
-function buildServiceDetails(args: Args): ServiceDetails | string {
-  const category = normaliseCategory(str(args.category)) as ServiceCategory
-  const cat = (CATEGORIES as string[]).includes(category)
-    ? category
-    : (CATEGORIES as string[]).includes(category + 's')
-      ? ((category + 's') as ServiceCategory)
-      : null
-  if (!cat) return `Unknown category "${str(args.category)}". Use one of: ${CATEGORIES.join(', ')}.`
-
-  if (cat === 'furniture') {
-    const rawItems = Array.isArray(args.items) ? args.items : []
-    const items = rawItems
-      .map((i) => {
-        const o = (i ?? {}) as Args
-        const qty = Math.max(1, Math.round(Number(o.quantity ?? 1)) || 1)
-        return { type: normaliseKey(str(o.type)) || 'other', quantity: qty }
-      })
-      .filter((i) => i.type)
-    if (!items.length) {
-      return 'For furniture, list the items (e.g. sofa, bed, wardrobe, table, chair, mattress, desk) with quantities.'
-    }
-    return { category: cat, items }
-  }
-
-  if (cat === 'house') {
-    const size = parseHouseSize(str(args.houseSize) || str(args.size))
-    if (!size) {
-      return 'For a house clearance, give houseSize: room, 1_bed, 2_bed or 3_bed. If that price is not set, do not invent one.'
-    }
-    return { category: 'house', houseSize: size }
-  }
-
-  if (cat === 'appliances') {
-    const raw = Array.isArray(args.appliances)
-      ? args.appliances
-      : Array.isArray(args.applianceTypes)
-        ? args.applianceTypes
-        : []
-    const applianceTypes = raw.map((a) => normaliseKey(str(a))).filter(Boolean)
-    if (!applianceTypes.length) {
-      return 'For appliances, list them (fridge, washing_machine, dishwasher, oven, tumble_dryer, freezer).'
-    }
-    return { category: cat, applianceTypes }
-  }
-
-  const size = normaliseKey(str(args.loadSize)) as (typeof LOAD_SIZES)[number]
-  if (!(LOAD_SIZES as readonly string[]).includes(size)) {
-    return 'For garden, rubble or junk, give loadSize: small (quarter van), half or full.'
-  }
-  return { category: cat, loadSize: size }
 }
 
 function isValidDate(date: string): boolean {
@@ -167,14 +103,8 @@ async function takenSlots(date: string): Promise<Set<string>> {
   }
 }
 
-async function getPrice(args: Args): Promise<string> {
-  const details = buildServiceDetails(args)
-  if (typeof details === 'string') throw new Error(details)
-  if (details.category === 'house' && houseClearancePrice(details.houseSize) == null) {
-    return HOUSE_CALLBACK
-  }
-  const price = calculatePrice(details)
-  return `${serviceSummary(details)}: ${formatPrice(price)} all-in (labour, loading, disposal and VAT included).`
+async function getPrice(): Promise<string> {
+  return FREE_VISIT_LINE
 }
 
 async function checkAvailability(args: Args): Promise<string> {
@@ -195,7 +125,8 @@ async function checkAvailability(args: Args): Promise<string> {
 async function createBooking(args: Args, ctx: ToolCtx): Promise<string> {
   const name = str(args.name)
   const phone = str(args.phone)
-  const street = str(args.address)
+  const recovered = recoverNotesFromAddress(str(args.address), str(args.notes) || str(args.description) || str(args.job))
+  const street = recovered.address
   const postcode = str(args.postcode).toUpperCase()
   const date = str(args.date)
   const slot = normaliseSlot(str(args.slot))
@@ -215,11 +146,8 @@ async function createBooking(args: Args, ctx: ToolCtx): Promise<string> {
     throw new Error(`Invalid date. Today in the UK is ${londonToday()}.`)
   }
 
-  const details = buildServiceDetails(args)
+  const details = buildJobDetails({ ...args, notes: recovered.notes || args.notes, address: street })
   if (typeof details === 'string') throw new Error(details)
-  if (details.category === 'house' && houseClearancePrice(details.houseSize) == null) {
-    throw new Error(HOUSE_CALLBACK)
-  }
 
   const taken = await takenSlots(date)
   if (taken.has(slot as string)) {
@@ -235,7 +163,7 @@ async function createBooking(args: Args, ctx: ToolCtx): Promise<string> {
     phone,
     address: postcode && !street.toUpperCase().includes(postcode) ? `${street}, ${postcode}` : street,
     service_details: details,
-    price: calculatePrice(details),
+    price: 0,
     date,
     time_slot: slot as TimeSlot,
   }
@@ -272,9 +200,9 @@ async function createBooking(args: Args, ctx: ToolCtx): Promise<string> {
   }
 
   const ref = saved.id.slice(0, 8).toUpperCase()
-  const facts = `Booked. Reference ${ref}. ${serviceSummary(details)} on ${dayLabel(date)}, arrival slot ${slot}, at ${saved.address}. Price ${formatPrice(saved.price)}.`
+  const job = jobSummary(details)
+  const facts = `Booked. Reference ${ref}. ${job} on ${dayLabel(date)}, arrival slot ${slot}, at ${saved.address}. This is a free visit. Do not quote a price.`
 
-  // Text the confirmation here, so it doesn't depend on a second tool call.
   const recipient = pickTextRecipient({
     requested: str(args.textNumber),
     callerNumber: ctx.customerNumber,
@@ -282,10 +210,9 @@ async function createBooking(args: Args, ctx: ToolCtx): Promise<string> {
   })
   const text = bookingConfirmationText({
     name,
-    job: serviceSummary(details),
+    job,
     date,
     slot: slot as string,
-    price: saved.price,
     ref,
   })
   let sent = false
@@ -342,7 +269,7 @@ async function sendCallerSms(args: Args, ctx: ToolCtx): Promise<string> {
 }
 
 const HANDLERS: Record<string, (a: Args, ctx: ToolCtx) => Promise<string>> = {
-  get_price: (args) => getPrice(args),
+  get_price: () => getPrice(),
   check_availability: (args) => checkAvailability(args),
   create_booking: (args, ctx) => createBooking(args, ctx),
   send_sms: (args, ctx) => sendCallerSms(args, ctx),

@@ -47,8 +47,6 @@ export function summariseCall(message: unknown): CallSummary {
   const postcode = str(data.postcode)
   const slot = str(data.slot)
   const day = str(data.day)
-  const price = str(data.priceQuoted) || str(data.price)
-
   if (bookedFlag && postcode && slot) {
     return {
       kind: 'booked',
@@ -57,7 +55,6 @@ export function summariseCall(message: unknown): CallSummary {
         name,
         number,
         job,
-        price: price || 'unconfirmed',
         day: day || 'unconfirmed day',
         slot,
         postcode,

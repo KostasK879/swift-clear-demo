@@ -3,8 +3,7 @@
 import { useState } from 'react'
 import { format } from 'date-fns'
 import type { ServiceDetails, TimeSlot } from '@/types'
-import { formatPrice, serviceSummary } from '@/lib/pricing'
-
+import { jobSummary } from '@/lib/jobs'
 
 interface Props {
   name: string
@@ -14,7 +13,6 @@ interface Props {
   date: string
   timeSlot: TimeSlot
   serviceDetails: ServiceDetails
-  price: number
   onBack: () => void
 }
 
@@ -22,7 +20,7 @@ const TIME_LABELS: Record<TimeSlot, string> = {
   '8am': '8:00 AM', '10am': '10:00 AM', '12pm': '12:00 PM', '2pm': '2:00 PM', '4pm': '4:00 PM',
 }
 
-export default function ConfirmStep({ name, email, phone, address, date, timeSlot, serviceDetails, price, onBack }: Props) {
+export default function ConfirmStep({ name, email, phone, address, date, timeSlot, serviceDetails, onBack }: Props) {
   const [submitted, setSubmitted] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -35,7 +33,7 @@ export default function ConfirmStep({ name, email, phone, address, date, timeSlo
       const res = await fetch('/api/bookings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, phone, address, date, time_slot: timeSlot, service_details: serviceDetails, price }),
+        body: JSON.stringify({ name, email, phone, address, date, time_slot: timeSlot, service_details: serviceDetails, price: 0 }),
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error ?? 'Something went wrong')
@@ -56,15 +54,16 @@ export default function ConfirmStep({ name, email, phone, address, date, timeSlo
             <polyline points="20 6 9 17 4 12" />
           </svg>
         </div>
-        <h2 className="font-display text-3xl font-bold mb-2" style={{ color: 'var(--green)', letterSpacing: '-0.02em' }}>Booking confirmed!</h2>
-        <p className="text-sm mb-1" style={{ color: 'var(--text-muted)' }}>Reference: <span className="font-mono font-bold" style={{ color: 'var(--green)' }}>SC-{refId}</span></p>
+        <h2 className="font-display text-3xl font-bold mb-2" style={{ color: 'var(--green)', letterSpacing: '-0.02em' }}>Visit booked</h2>
+        <p className="text-sm mb-1" style={{ color: 'var(--text-muted)' }}>Reference: <span className="font-mono font-bold" style={{ color: 'var(--green)' }}>AH-{refId}</span></p>
         <p className="text-sm mb-8" style={{ color: 'var(--text-muted)' }}>A confirmation email has been sent to <strong>{email}</strong></p>
-        <div className="rounded-2xl p-6 mb-6 text-left" style={{ background: 'var(--cream-dark)', border: '1px solid rgba(27,58,45,0.1)' }}>
+        <div className="rounded-2xl p-6 mb-6 text-left" style={{ background: 'var(--cream-dark)', border: '1px solid rgba(28,43,58,0.1)' }}>
           <div className="grid sm:grid-cols-2 gap-3 text-sm">
             <div><span style={{ color: 'var(--text-muted)' }}>Name</span><br /><strong>{name}</strong></div>
             <div><span style={{ color: 'var(--text-muted)' }}>Date</span><br /><strong>{format(new Date(date + 'T00:00:00'), 'EEE d MMMM yyyy')}</strong></div>
             <div><span style={{ color: 'var(--text-muted)' }}>Time</span><br /><strong>{TIME_LABELS[timeSlot]}</strong></div>
-            <div><span style={{ color: 'var(--text-muted)' }}>Price</span><br /><strong style={{ color: 'var(--amber)' }}>{formatPrice(price)}</strong></div>
+            <div><span style={{ color: 'var(--text-muted)' }}>Visit</span><br /><strong style={{ color: 'var(--amber)' }}>Free visit</strong></div>
+            <div className="sm:col-span-2"><span style={{ color: 'var(--text-muted)' }}>Job</span><br /><strong>{jobSummary(serviceDetails)}</strong></div>
             <div className="sm:col-span-2"><span style={{ color: 'var(--text-muted)' }}>Address</span><br /><strong>{address}</strong></div>
           </div>
         </div>
@@ -74,7 +73,7 @@ export default function ConfirmStep({ name, email, phone, address, date, timeSlo
   }
 
   const rows = [
-    { label: 'Service', value: serviceSummary(serviceDetails) },
+    { label: 'Job', value: jobSummary(serviceDetails) },
     { label: 'Date', value: format(new Date(date + 'T00:00:00'), 'EEE d MMMM yyyy') },
     { label: 'Time', value: TIME_LABELS[timeSlot] },
     { label: 'Address', value: address },
@@ -96,8 +95,8 @@ export default function ConfirmStep({ name, email, phone, address, date, timeSlo
           </div>
         ))}
         <div className="flex gap-4 px-5 py-4" style={{ background: 'var(--green)' }}>
-          <span className="w-20 text-sm font-medium text-white/70">Total</span>
-          <span className="font-display text-2xl font-bold" style={{ color: 'var(--amber)' }}>{formatPrice(price)}</span>
+          <span className="w-20 text-sm font-medium text-white/70">Visit</span>
+          <span className="font-display text-2xl font-bold" style={{ color: 'var(--amber)' }}>Free visit</span>
         </div>
       </div>
 
@@ -108,7 +107,7 @@ export default function ConfirmStep({ name, email, phone, address, date, timeSlo
       )}
 
       <p className="text-xs mb-6" style={{ color: 'var(--text-muted)', lineHeight: '1.6' }}>
-        By confirming, you agree to our terms. Payment is taken on the day of collection. Same-day cancellations may incur a fee.
+        By confirming, you agree to our terms. The survey or engineer visit is free. Any work is quoted after the visit.
       </p>
 
       <div className="flex justify-between">

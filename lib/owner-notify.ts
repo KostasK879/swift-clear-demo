@@ -1,7 +1,7 @@
 import { randomUUID } from 'crypto'
 import type { Booking } from '@/types'
 import { bookedOwnerText, fitSms } from './ellie-copy'
-import { serviceSummary } from './pricing'
+import { jobSummary } from './jobs'
 import { sendSms, type SmsDelivery } from './sms'
 
 export type OwnerDelivery = SmsDelivery | 'skipped'
@@ -51,12 +51,11 @@ export function postcodeFromAddress(address: string): string {
   return match[1].replace(/\s+/, ' ')
 }
 
-export function ownerBodyForBooking(booking: Pick<Booking, 'name' | 'phone' | 'address' | 'price' | 'date' | 'time_slot' | 'service_details'>, postcode?: string): string {
+export function ownerBodyForBooking(booking: Pick<Booking, 'name' | 'phone' | 'address' | 'date' | 'time_slot' | 'service_details'>, postcode?: string): string {
   return bookedOwnerText({
     name: booking.name,
     number: booking.phone,
-    job: serviceSummary(booking.service_details),
-    price: booking.price,
+    job: jobSummary(booking.service_details),
     day: formatUkDay(booking.date),
     slot: booking.time_slot,
     postcode: postcode?.trim() || postcodeFromAddress(booking.address),

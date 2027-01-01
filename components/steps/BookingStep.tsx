@@ -57,7 +57,7 @@ export default function BookingStep({
   return (
     <div>
       <h2 className="font-display text-2xl font-bold mb-1" style={{ color: 'var(--green)' }}>Pick a date & time</h2>
-      <p className="text-sm mb-6" style={{ color: 'var(--text-muted)' }}>We collect Monday to Saturday, 8am–6pm</p>
+      <p className="text-sm mb-6" style={{ color: 'var(--text-muted)' }}>Engineer visits Monday to Saturday, 8am–6pm</p>
 
       {/* Simple calendar grid */}
       <div className="mb-6">
@@ -135,12 +135,12 @@ export default function BookingStep({
       {/* Address */}
       <div className="mb-8">
         <label className="block text-sm font-semibold mb-2" style={{ color: 'var(--green)' }}>
-          Collection address
+          Property address
         </label>
         <textarea
           value={address}
           onChange={e => onAddressChange(e.target.value)}
-          placeholder="e.g. 14 Maple Street, Chatham, Kent ME4 4AA"
+          placeholder="e.g. 14 Maple Street, Manchester M1 1AA"
           rows={2}
           className="w-full rounded-xl px-4 py-3 text-sm resize-none focus:outline-none focus:ring-2"
           style={{

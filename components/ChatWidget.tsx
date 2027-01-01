@@ -26,7 +26,7 @@ function ElliePhoto({ size, fill = false }: { size: number; fill?: boolean }) {
         objectFit: 'cover',
         objectPosition: 'center 28%',
         display: 'block',
-        background: '#1B3A2D',
+        background: '#1C2B3A',
       }}
     />
   )
@@ -137,12 +137,12 @@ export default function ChatWidget() {
             animation: 'chatIn .25s ease-out',
           }}
         >
-          <div style={{ background: '#1B3A2D', color: '#fff', padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div style={{ background: '#1C2B3A', color: '#fff', padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
             <div style={{ borderRadius: '50%', boxShadow: '0 0 0 2px rgba(255,255,255,.9)', flexShrink: 0 }}>
               <ElliePhoto size={40} />
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontWeight: 700, fontSize: 15, lineHeight: 1.25, letterSpacing: '-0.011em' }}>Ellie · Swift Clear</div>
+              <div style={{ fontWeight: 700, fontSize: 15, lineHeight: 1.25, letterSpacing: '-0.011em' }}>Ellie · Ashcombe Heating</div>
               <div style={{ marginTop: 3, display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'rgba(255,255,255,.84)' }}>
                 <span aria-hidden="true" style={{ width: 7, height: 7, borderRadius: '50%', background: '#4ade80', boxShadow: '0 0 0 3px rgba(74,222,128,.22)', flexShrink: 0 }} />
                 Here to help
@@ -156,14 +156,14 @@ export default function ChatWidget() {
               const chips = m.r.chips?.length && i === msgs.length - 1 && i > 0 && !typing ? m.r.chips : []
               const body = (
                 <>
-                  <div style={{ background: mine ? '#E08B20' : '#fff', color: mine ? '#fff' : '#1f2a24', padding: '10px 14px', borderRadius: mine ? '16px 16px 4px 16px' : '16px 16px 16px 4px', fontSize: 14, lineHeight: 1.5, boxShadow: '0 1px 3px rgba(27,58,45,.08)', wordBreak: 'break-word' }}>{m.r.text}</div>
+                  <div style={{ background: mine ? '#C45C26' : '#fff', color: mine ? '#fff' : '#1f2a24', padding: '10px 14px', borderRadius: mine ? '16px 16px 4px 16px' : '16px 16px 16px 4px', fontSize: 14, lineHeight: 1.5, boxShadow: '0 1px 3px rgba(28,43,58,.08)', wordBreak: 'break-word' }}>{m.r.text}</div>
                   {m.r.link && (
-                    <Link href={m.r.link.href} style={{ display: 'inline-block', marginTop: 6, background: '#1B3A2D', color: '#fff', padding: '10px 14px', borderRadius: 999, fontSize: 13, fontWeight: 600, textDecoration: 'none' }}>{m.r.link.label}</Link>
+                    <Link href={m.r.link.href} style={{ display: 'inline-block', marginTop: 6, background: '#1C2B3A', color: '#fff', padding: '10px 14px', borderRadius: 999, fontSize: 13, fontWeight: 600, textDecoration: 'none' }}>{m.r.link.label}</Link>
                   )}
                   {chips.length > 0 && (
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
                       {chips.map(c => (
-                        <button key={c} type="button" onClick={() => send(c)} style={{ background: 'transparent', border: '1px solid rgba(27,58,45,.18)', color: '#3e5348', padding: '6px 10px', borderRadius: 999, fontSize: 12, lineHeight: 1.3, cursor: 'pointer', minHeight: 36 }}>{c}</button>
+                        <button key={c} type="button" onClick={() => send(c)} style={{ background: 'transparent', border: '1px solid rgba(28,43,58,.18)', color: '#3e5348', padding: '6px 10px', borderRadius: 999, fontSize: 12, lineHeight: 1.3, cursor: 'pointer', minHeight: 36 }}>{c}</button>
                       ))}
                     </div>
                   )}
@@ -204,7 +204,7 @@ export default function ChatWidget() {
               enterKeyHint="send"
               style={{ flex: 1, minWidth: 0, border: '1px solid #ddd', borderRadius: 999, padding: '12px 14px', fontSize: 16, outline: 'none', fontFamily: 'inherit' }}
             />
-            <button type="submit" aria-label="Send" style={{ background: '#E08B20', color: '#fff', border: 0, borderRadius: '50%', width: 44, height: 44, cursor: 'pointer', fontSize: 16, flexShrink: 0 }}>➤</button>
+            <button type="submit" aria-label="Send" style={{ background: '#C45C26', color: '#fff', border: 0, borderRadius: '50%', width: 44, height: 44, cursor: 'pointer', fontSize: 16, flexShrink: 0 }}>➤</button>
           </form>
         </div>
       )}
@@ -270,7 +270,7 @@ export default function ChatWidget() {
             padding: 0,
             borderRadius: '50%',
             border: '3px solid #fff',
-            background: '#1B3A2D',
+            background: '#1C2B3A',
             cursor: 'pointer',
             boxShadow: '0 8px 22px rgba(27,58,45,.28)',
             overflow: 'hidden',
@@ -279,7 +279,7 @@ export default function ChatWidget() {
         >
           <ElliePhoto size={56} fill />
           {open && (
-            <span style={{ position: 'absolute', inset: 0, background: 'rgba(27,58,45,.72)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28, lineHeight: 1 }}>×</span>
+            <span style={{ position: 'absolute', inset: 0, background: 'rgba(28,43,58,.72)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28, lineHeight: 1 }}>×</span>
           )}
         </button>
         {!open && (
@@ -303,10 +303,10 @@ export default function ChatWidget() {
       <style>{`
         @keyframes chatIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
         @keyframes scDot { 0%, 80%, 100% { opacity: .28; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-2px); } }
-        .sc-type-dot { width: 6px; height: 6px; border-radius: 50%; background: #1B3A2D; display: block; animation: scDot 1.2s infinite; }
+        .sc-type-dot { width: 6px; height: 6px; border-radius: 50%; background: #1C2B3A; display: block; animation: scDot 1.2s infinite; }
         .sc-type-dot:nth-child(2) { animation-delay: .15s; }
         .sc-type-dot:nth-child(3) { animation-delay: .3s; }
-        .sc-chat-launch:focus-visible { outline: 3px solid #E08B20; outline-offset: 3px; }
+        .sc-chat-launch:focus-visible { outline: 3px solid #C45C26; outline-offset: 3px; }
         @media (prefers-reduced-motion: reduce) {
           .sc-chat-root, .sc-chat-root * { animation: none !important; }
           .sc-type-dot { opacity: .7; }

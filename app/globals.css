@@ -3,13 +3,13 @@
 @tailwind utilities;
 
 :root {
-  --green: #1B3A2D;
-  --green-mid: #2a5a43;
-  --green-light: #3d7a5d;
-  --amber: #E08B20;
-  --amber-dark: #c07010;
-  --cream: #F8F4EE;
-  --cream-dark: #EDE8E0;
+  --green: #1C2B3A;
+  --green-mid: #2a4158;
+  --green-light: #3d5a73;
+  --amber: #C45C26;
+  --amber-dark: #a34b1d;
+  --cream: #F6F3EE;
+  --cream-dark: #E8E2D8;
   --text: #1a1a18;
   --text-muted: #5a5a50;
 }

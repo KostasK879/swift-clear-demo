@@ -1,3 +1,4 @@
+import { BRAND_NAME } from './brand'
 import { toE164 } from './sms'
 
 /** Last four digits only, for telling the caller where the text went. */
@@ -48,20 +49,19 @@ export function textDay(iso: string): string {
   return `${wd} ${dm}`
 }
 
-/** Short, casual booking confirmation. One SMS segment in most cases. */
+/** Short booking confirmation. Surveys and visits are free, so no £ amount. */
 export function bookingConfirmationText(input: {
   name: string
   job: string
   date: string
   slot: string
-  price: number | string
+  price?: number | string
   ref: string
 }): string {
   const first = input.name.trim().split(/\s+/)[0] || ''
   const hi = first ? `Hi ${first}, ` : ''
-  const price = String(input.price).replace(/^£/, '')
   const lowered = plain(input.job).toLowerCase()
   const job = lowered.charAt(0).toUpperCase() + lowered.slice(1)
-  return `Swift Clear: ${hi}you're booked in! ${job}, ${textDay(input.date)}, ${input.slot} arrival. £${price} all-in. Ref ${input.ref}. Thanks!`
+  return `${BRAND_NAME}: ${hi}you're booked in. ${job}, ${textDay(input.date)}, ${input.slot} arrival. Free visit. Ref ${input.ref}.`
     .replace(/\s+/g, ' ')
 }

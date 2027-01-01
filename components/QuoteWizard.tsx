@@ -2,14 +2,14 @@
 
 import { useState } from 'react'
 import type { ServiceDetails, TimeSlot } from '@/types'
-import { calculatePrice } from '@/lib/pricing'
+import { BRAND_NAME } from '@/lib/brand'
 import ServiceStep from './steps/ServiceStep'
 import PriceStep from './steps/PriceStep'
 import BookingStep from './steps/BookingStep'
 import ContactStep from './steps/ContactStep'
 import ConfirmStep from './steps/ConfirmStep'
 
-const STEPS = ['Service', 'Price', 'Date & Time', 'Your Details', 'Confirm']
+const STEPS = ['Job', 'Visit', 'Date & Time', 'Your Details', 'Confirm']
 
 export default function QuoteWizard() {
   const [step, setStep] = useState(0)
@@ -22,29 +22,25 @@ export default function QuoteWizard() {
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
 
-  const price = serviceDetails ? calculatePrice(serviceDetails) : 0
-
   function next() { setStep(s => Math.min(s + 1, STEPS.length - 1)) }
   function back() { setStep(s => Math.max(s - 1, 0)) }
 
   return (
     <div className="min-h-screen py-8 sm:py-12 px-4 sc-fab-pad" style={{ background: 'var(--cream)' }}>
       <div className="max-w-2xl mx-auto">
-        {/* Header */}
         <div className="text-center mb-8">
           <a href="/" className="inline-flex items-center gap-2 mb-6">
             <div className="w-8 h-8 rounded-full flex items-center justify-center" style={{ background: 'var(--amber)' }}>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" />
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 3c2 3 2 5 0 8 3-1 6 1 6 5a6 6 0 11-12 0c0-4 3-6 6-5-2-3-2-5 0-8z" />
               </svg>
             </div>
-            <span className="font-display font-bold text-lg" style={{ color: 'var(--green)' }}>Swift Clear</span>
+            <span className="font-display font-bold text-lg" style={{ color: 'var(--green)' }}>{BRAND_NAME}</span>
           </a>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold" style={{ color: 'var(--green)', letterSpacing: '-0.02em' }}>Get your instant quote</h1>
-          <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>Takes about 60 seconds</p>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold" style={{ color: 'var(--green)', letterSpacing: '-0.02em' }}>Book a free visit</h1>
+          <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>Takes about a minute. We quote after the engineer has seen the job.</p>
         </div>
 
-        {/* Progress bar */}
         <div className="mb-8">
           <div className="flex items-center justify-between mb-3">
             {STEPS.map((label, i) => (
@@ -74,8 +70,7 @@ export default function QuoteWizard() {
           </div>
         </div>
 
-        {/* Card */}
-        <div className="rounded-2xl p-4 sm:p-6 md:p-8" style={{ background: '#fff', boxShadow: '0 4px 24px rgba(27,58,45,0.08), 0 1px 4px rgba(27,58,45,0.04)', border: '1px solid var(--cream-dark)' }}>
+        <div className="rounded-2xl p-4 sm:p-6 md:p-8" style={{ background: '#fff', boxShadow: '0 4px 24px rgba(28,43,58,0.08), 0 1px 4px rgba(28,43,58,0.04)', border: '1px solid var(--cream-dark)' }}>
           {step === 0 && (
             <ServiceStep
               details={serviceDetails}
@@ -123,7 +118,6 @@ export default function QuoteWizard() {
               date={date}
               timeSlot={timeSlot}
               serviceDetails={serviceDetails}
-              price={price}
               onBack={back}
             />
           )}

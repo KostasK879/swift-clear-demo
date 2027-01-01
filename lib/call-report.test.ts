@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { buildOwnerCallReport, deliverOwnerCallReport, ownerNotifyEmail } from './call-report.ts'
 
-/** A Vapi end-of-call-report, as posted to the server URL. */
 const sampleEndOfCallReport = {
   message: {
     type: 'end-of-call-report',
@@ -17,14 +16,13 @@ const sampleEndOfCallReport = {
     },
     customer: { number: '+447700900123' },
     analysis: {
-      summary: 'Ada called about collecting a sofa.\nQuoted £70. She did not book a slot.',
+      summary: 'Ada called about a boiler service. She did not book a slot.',
       structuredData: {
         callerName: 'Ada',
         callerNumber: '07700900123',
-        job: 'a sofa',
-        priceQuoted: '£70',
+        job: 'boiler service',
         booked: false,
-        postcode: 'ME1 1AA',
+        postcode: 'SW1A 1AA',
       },
     },
     artifact: {
@@ -32,8 +30,8 @@ const sampleEndOfCallReport = {
       messages: [
         {
           role: 'tool_call_result',
-          name: 'get_price',
-          result: '1x Sofa / Armchair: £70 all-in (labour, loading, disposal and VAT included).',
+          name: 'create_booking',
+          result: 'Booked. Reference ABCD1234. Boiler service.',
         },
       ],
     },
@@ -77,25 +75,23 @@ test('a sample end-of-call-report becomes an owner email', () => {
   assert.equal(report.duration, '3m 4s')
   assert.equal(report.endedReason, 'customer-ended-call')
   assert.equal(report.recordingUrl, 'https://example.com/recordings/call_sample_1.wav')
-  assert.equal(
-    report.summary,
-    'Ada called about collecting a sofa. Quoted £70. She did not book a slot.',
-  )
+  assert.equal(report.summary, 'Ada called about a boiler service. She did not book a slot.')
   assert.equal(
     report.subject,
-    'Swift Clear call: +447700900123 — Ada called about collecting a sofa. Quoted £70. She did not book a slot.',
+    'Ashcombe Heating & Gas call: +447700900123 — Ada called about a boiler service. She did not book a slot.',
   )
   assert.match(report.text, /Caller: \+447700900123/)
   assert.match(report.text, /Name: Ada/)
   assert.match(report.text, /Duration: 3m 4s/)
   assert.match(report.text, /Ended: customer-ended-call/)
-  assert.match(report.text, /Job: a sofa/)
-  assert.match(report.text, /Price quoted: £70/)
+  assert.match(report.text, /Job: boiler service/)
+  assert.equal(report.text.includes('Price quoted'), false)
   assert.match(report.text, /Booked: no/)
-  assert.match(report.text, /Postcode: ME1 1AA/)
-  assert.match(report.text, /get_price: 1x Sofa \/ Armchair: £70/)
+  assert.match(report.text, /Postcode: SW1A 1AA/)
+  assert.match(report.text, /create_booking: Booked\. Reference ABCD1234/)
   assert.match(report.text, /https:\/\/example.com\/recordings\/call_sample_1.wav/)
-  assert.match(report.html, /Ada called about collecting a sofa/)
+  assert.match(report.html, /Ada called about a boiler service/)
+  assert.match(report.html, /ASHCOMBE HEATING/)
   assert.match(report.html, /href="https:\/\/example.com\/recordings\/call_sample_1.wav"/)
 })
 
@@ -103,7 +99,7 @@ test('analysis.summary wins, then message.summary, and a long line is clipped', 
   const fallback = buildOwnerCallReport({
     message: {
       type: 'end-of-call-report',
-      summary: 'Callback requested for a 2-bed clearance.',
+      summary: 'Callback requested for a boiler breakdown.',
       endedReason: 'assistant-ended-call',
       artifact: { stereoRecordingUrl: 'https://example.com/stereo.wav' },
     },
@@ -112,29 +108,29 @@ test('analysis.summary wins, then message.summary, and a long line is clipped', 
   assert.equal(fallback.duration, 'not recorded')
   assert.equal(
     fallback.subject,
-    'Swift Clear call: unknown caller — Callback requested for a 2-bed clearance.',
+    'Ashcombe Heating & Gas call: unknown caller — Callback requested for a boiler breakdown.',
   )
   assert.equal(fallback.recordingUrl, 'https://example.com/stereo.wav')
-  assert.match(fallback.text, /No booking or quote details were captured/)
+  assert.match(fallback.text, /No booking details were captured/)
 
   const long = 'A'.repeat(180)
   const clipped = buildOwnerCallReport({
     message: { type: 'end-of-call-report', analysis: { summary: long }, call: { customer: { number: '+441' } } },
   })
-  assert.equal(clipped.subject, `Swift Clear call: +441 — ${'A'.repeat(117)}…`)
+  assert.equal(clipped.subject, `Ashcombe Heating & Gas call: +441 — ${'A'.repeat(117)}…`)
   assert.equal(clipped.subject.includes('\n'), false)
 })
 
 test('missing fields and odd shapes do not throw', () => {
   const empty = buildOwnerCallReport({ message: { type: 'end-of-call-report' } })
-  assert.equal(empty.subject, 'Swift Clear call: unknown caller — no summary')
+  assert.equal(empty.subject, 'Ashcombe Heating & Gas call: unknown caller — no summary')
   assert.equal(empty.duration, 'not recorded')
   assert.equal(empty.endedReason, 'not recorded')
   assert.equal(empty.recordingUrl, '')
   assert.match(empty.text, /Duration: not recorded/)
   assert.match(empty.text, /Ended: not recorded/)
   assert.match(empty.text, /Recording: not recorded/)
-  assert.match(empty.text, /No booking or quote details were captured/)
+  assert.match(empty.text, /No booking details were captured/)
 
   const timed = buildOwnerCallReport({
     type: 'end-of-call-report',
@@ -143,8 +139,8 @@ test('missing fields and odd shapes do not throw', () => {
     call: { endedReason: 'silence-timed-out' },
     artifact: { recording: { mono: { combinedUrl: 'https://example.com/mono.wav' } } },
     analysis: {
-      summary: 'Quoted <script> & "sofas".',
-      structuredData: { booked: true, job: 'two sofas', priceQuoted: '140', day: 'Thu', slot: '10am' },
+      summary: 'Quoted <script> & "boiler".',
+      structuredData: { booked: true, job: 'boiler service', day: 'Thu', slot: '10am' },
     },
   })
   assert.equal(timed.duration, '1m 5s')
@@ -192,9 +188,8 @@ test('the sample report is emailed, and SMS is skipped when no owner phone is se
     assert.equal(sent[0].to, 'hello@nodusai.io')
     assert.equal(
       sent[0].subject,
-      'Swift Clear call: +447700900123 — Ada called about collecting a sofa. Quoted £70. She did not book a slot.',
+      'Ashcombe Heating & Gas call: +447700900123 — Ada called about a boiler service. She did not book a slot.',
     )
-    assert.match(sent[0].text, /Quoted £70/)
     assert.equal(sent[0].idempotencyKey, 'end-of-call/call_sample_1')
     assert.equal(result.email.sent, true)
     assert.equal(result.email.to, 'hello@nodusai.io')
@@ -231,7 +226,7 @@ test('OWNER_NOTIFY_PHONE is texted only when a live SMS provider is configured',
   await withEnv(provider, async () => {
     let sms: { to: string; body: string } | undefined
     const result = await deliverOwnerCallReport(
-      { message: { type: 'end-of-call-report', summary: 'Quoted a sofa at £70.', call: { customer: { number: '+447700900123' } } } },
+      { message: { type: 'end-of-call-report', summary: 'Boiler service booked.', call: { customer: { number: '+447700900123' } } } },
       {
         sendEmail: async () => ({ sent: true }),
         sendSms: async (to, body) => {
@@ -243,7 +238,7 @@ test('OWNER_NOTIFY_PHONE is texted only when a live SMS provider is configured',
     assert.equal(result.sms, 'sent')
     assert.equal(sms?.to, '+447700900999')
     assert.match(sms?.body ?? '', /\+447700900123/)
-    assert.match(sms?.body ?? '', /Quoted a sofa at £70/)
+    assert.match(sms?.body ?? '', /Boiler service booked/)
     assert.ok((sms?.body.length ?? 0) <= 320)
   })
 

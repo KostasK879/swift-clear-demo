@@ -40,12 +40,12 @@ $env:HUMAN_TRANSFER_NUMBER="+447xxxxxxxxx"
 node scripts/setup-vapi.mjs
 ```
 
-Then Vapi → **Swift Clear Receptionist** → **Talk to Assistant**.
+Then Vapi → **Ashcombe Heating Receptionist** → **Talk to Assistant**.
 
 ## What works now
 
 - Ellie chat bubble on every page (model if a key is set, otherwise keyword replies)
-- Ellie tools: quote prices, check slots, book, SMS to the caller and a summary to the owner (demo-logged without Twilio)
+- Ellie tools: check slots, book a free visit, SMS to the caller and a summary to the owner (demo-logged without Twilio)
 - Transfer-to-human via `HUMAN_TRANSFER_NUMBER`
 - ElevenLabs British voice (Lily)
 - `/demo-voice` instructions page

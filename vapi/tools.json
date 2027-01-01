@@ -1,0 +1,76 @@
+[
+  {
+    "type": "function",
+    "function": {
+      "name": "check_availability",
+      "description": "Check free engineer arrival slots for a date. Call this before offering a day or time. Use the weekday label exactly as returned.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "Visit date as YYYY-MM-DD."
+          }
+        },
+        "required": ["date"]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "create_booking",
+      "description": "Book a free survey or engineer visit after the caller has confirmed. Do not quote a price. jobType and notes are preferred. category and loadSize are accepted only for the old schema and are mapped to a heating visit.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "description": "Caller's full name, spelled as confirmed." },
+          "phone": { "type": "string", "description": "Best contact number." },
+          "address": { "type": "string", "description": "First line of the property address. Do not put the job description here." },
+          "postcode": { "type": "string", "description": "UK postcode of the property." },
+          "date": { "type": "string", "description": "Visit date as YYYY-MM-DD, matching the check_availability result." },
+          "slot": { "type": "string", "description": "Arrival slot: 8am, 10am, 12pm, 2pm or 4pm." },
+          "jobType": {
+            "type": "string",
+            "enum": [
+              "boiler_breakdown",
+              "boiler_service",
+              "new_boiler_quote",
+              "gas_safety_cert",
+              "heat_pump_quote",
+              "radiators_powerflush",
+              "smart_thermostat",
+              "other"
+            ],
+            "description": "Heating job type."
+          },
+          "notes": { "type": "string", "description": "Free-text description of the job, symptoms, or access notes." },
+          "propertyType": { "type": "string", "description": "Optional. House, flat, bungalow, commercial, or other." },
+          "boilerType": { "type": "string", "description": "Optional. Combi, system, regular, back boiler, or unknown." },
+          "boilerAge": { "type": "string", "description": "Optional. Approximate boiler age, for example 8 years." },
+          "fuel": { "type": "string", "description": "Optional. Gas, oil, LPG, electric, or unknown." },
+          "urgency": { "type": "string", "description": "Optional. routine, soon, urgent, or emergency. If they smell gas, tell them to call 0800 111 999 first." },
+          "email": { "type": "string", "description": "Optional email for a confirmation." },
+          "textNumber": { "type": "string", "description": "Only if the caller asks for the confirmation text to go to a different number." },
+          "category": { "type": "string", "description": "Legacy field from the old waste schema. Optional. Mapped to a heating visit." },
+          "loadSize": { "type": "string", "description": "Legacy field from the old waste schema. Optional. Ignored for the job line." }
+        },
+        "required": ["name", "phone", "address", "postcode", "date", "slot"]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "send_sms",
+      "description": "Resend the confirmation text, or send it to a different number the caller asked for. Do not call this after a successful create_booking.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "to": { "type": "string", "description": "Only if the caller asked for a different number. Confirm it digit by digit first." },
+          "message": { "type": "string", "description": "Optional custom message. Leave blank to resend the booking confirmation." }
+        }
+      }
+    }
+  }
+]
