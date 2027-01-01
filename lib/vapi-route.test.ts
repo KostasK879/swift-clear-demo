@@ -16,7 +16,16 @@ function hook(name: string, args: Record<string, unknown>, callId: string, custo
   })
 }
 
-const booking = { name: 'Sam Test', phone: '07911123456', address: '1 Test Street', postcode: 'SW1A 1AA', date: '2099-12-15', slot: '10am', category: 'garden', loadSize: 'small' }
+const booking = {
+  name: 'Sam Test',
+  phone: '07911123456',
+  address: '1 Test Street',
+  postcode: 'SW1A 1AA',
+  date: '2099-12-15',
+  slot: '10am',
+  jobType: 'boiler_service',
+  notes: 'Annual service',
+}
 
 test('create_booking texts the number the caller is ringing from, via Twilio', async () => {
   const saved = { ...process.env }
@@ -37,19 +46,22 @@ test('create_booking texts the number the caller is ringing from, via Twilio', a
     const { results } = (await res.json()) as { results: Array<{ result?: string; error?: string }> }
     assert.ok(results[0].result, results[0].error)
     assert.match(results[0].result!, /Booked\. Reference [A-Z0-9]{8}/)
+    assert.match(results[0].result!, /Boiler service/)
+    assert.match(results[0].result!, /free visit/i)
+    assert.equal(results[0].result!.includes('£'), false)
     assert.match(results[0].result!, /has been sent to the number they are calling from, ending 0123/)
     assert.match(results[0].result!, /anything else/)
     const caller = posts.find((p) => p.get('To') === '+447700900123')
     assert.ok(caller, 'text should go to caller ID, not the spoken number')
-    assert.match(caller!.get('Body')!, /^Swift Clear: Hi Sam/)
+    assert.match(caller!.get('Body')!, /^Ashcombe Heating & Gas: Hi Sam/)
+    assert.match(caller!.get('Body')!, /Free visit/)
+    assert.equal(caller!.get('Body')!.includes('£'), false)
     assert.ok(!posts.some((p) => p.get('To') === '+447911123456'))
 
-    // send_sms with no args does not double up
     const again = await POST(hook('send_sms', {}, 'call-a', '+447700900123'))
     const a = (await again.json()) as { results: Array<{ result?: string }> }
     assert.match(a.results[0].result!, /already sent/)
 
-    // explicit different number is honoured
     posts.length = 0
     await POST(hook('create_booking', { ...booking, slot: '2pm', textNumber: '07911 123456' }, 'call-b', '+447700900123'))
     assert.ok(posts.some((p) => p.get('To') === '+447911123456'))
@@ -76,7 +88,7 @@ test('without Twilio creds the booking still succeeds and Ellie is told no text 
   }
 })
 
-test('get_price and create_booking use the homepage rates', async () => {
+test('legacy category and loadSize still book, and get_price never quotes a figure', async () => {
   process.env.DEMO_MODE = '1'
   delete process.env.VAPI_SECRET
 
@@ -86,40 +98,29 @@ test('get_price and create_booking use the homepage rates', async () => {
     return results[0].result ?? results[0].error ?? ''
   }
 
-  const sofa = await tool('get_price', { category: 'furniture', items: [{ type: 'sofa', quantity: 1 }] }, 'call-price-sofa')
-  assert.equal(sofa, '1x Sofa / Armchair: £40 all-in (labour, loading, disposal and VAT included).')
-
-  const wardrobe = await tool('get_price', { category: 'furniture', items: [{ type: 'wardrobe', quantity: 2 }] }, 'call-price-wardrobe')
-  assert.equal(wardrobe, '2x Wardrobe: £80 all-in (labour, loading, disposal and VAT included).')
-
-  const fridge = await tool('get_price', { category: 'appliances', appliances: ['fridge', 'washing machine'] }, 'call-price-fridge')
-  assert.equal(fridge, 'Fridge / Fridge-Freezer, Washing Machine: £100 all-in (labour, loading, disposal and VAT included).')
-
-  const garden = await tool('get_price', { category: 'garden', loadSize: 'small' }, 'call-price-garden')
-  assert.match(garden, /Garden waste — Small load \(van quarter-full\): £50 all-in/)
-
-  const junk = await tool('get_price', { category: 'junk', loadSize: 'half' }, 'call-price-junk')
-  assert.match(junk, /General junk — Half load: £120 all-in/)
-
-  const rubble = await tool('get_price', { category: 'rubble', loadSize: 'full' }, 'call-price-rubble')
-  assert.match(rubble, /Construction rubble — Full load: £300 all-in/)
+  const price = await tool('get_price', { category: 'junk', loadSize: 'small' }, 'call-price')
+  assert.match(price, /free/i)
+  assert.equal(price.includes('£'), false)
 
   const booked = await tool(
     'create_booking',
     {
       name: 'Sam Test',
       phone: '07911123456',
-      address: '1 Test Street',
+      address: 'Boiler not heating. 1 Test Street',
       postcode: 'SW1A 1AA',
       date: '2099-12-16',
       slot: '8am',
-      category: 'furniture',
-      items: [{ type: 'sofa', quantity: 1 }],
+      category: 'junk',
+      loadSize: 'small',
     },
-    'call-price-book',
+    'call-legacy-book',
   )
-  assert.match(booked, /Price £40\./)
-  assert.equal(booked.includes('£70'), false)
+  assert.match(booked, /Booked\. Reference/)
+  assert.match(booked, /Boiler breakdown|Heating visit|Boiler not heating/)
+  assert.equal(booked.includes('£'), false)
+  assert.equal(booked.toLowerCase().includes('junk'), false)
+  assert.equal(booked.toLowerCase().includes('general junk'), false)
 })
 
 test('check_availability returns the real weekday and a day list', async () => {
@@ -130,4 +131,10 @@ test('check_availability returns the real weekday and a day list', async () => {
   assert.ok(out.startsWith(`${wd} 18 December 2099 (2099-12-18)`), out)
   assert.match(out, /Today is \w+ \d+ \w+/)
   assert.match(out, /Upcoming days:/)
+})
+
+test('missing postcode asks for the property postcode', async () => {
+  const res = await POST(hook('create_booking', { ...booking, postcode: '' }, 'call-pc', '+447700900123'))
+  const { results } = (await res.json()) as { results: Array<{ result?: string; error?: string }> }
+  assert.match(results[0].error ?? '', /postcode for the property/)
 })

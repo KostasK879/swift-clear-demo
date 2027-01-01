@@ -1,7 +1,7 @@
 'use client'
 
 import type { ServiceDetails } from '@/types'
-import { calculatePrice, formatPrice, serviceSummary, FURNITURE_PRICES, FURNITURE_UNIT_PRICE, APPLIANCE_PRICES, APPLIANCE_UNIT_PRICE, APPLIANCE_LABELS } from '@/lib/pricing'
+import { jobSummary } from '@/lib/jobs'
 
 interface Props {
   details: ServiceDetails
@@ -10,66 +10,26 @@ interface Props {
 }
 
 export default function PriceStep({ details, onBack, onNext }: Props) {
-  const price = calculatePrice(details)
-  const summary = serviceSummary(details)
+  const summary = jobSummary(details)
 
   return (
     <div>
-      <h2 className="font-display text-2xl font-bold mb-1" style={{ color: 'var(--green)' }}>Your price estimate</h2>
-      <p className="text-sm mb-8" style={{ color: 'var(--text-muted)' }}>Based on what you told us</p>
+      <h2 className="font-display text-2xl font-bold mb-1" style={{ color: 'var(--green)' }}>Your visit</h2>
+      <p className="text-sm mb-8" style={{ color: 'var(--text-muted)' }}>Surveys and engineer visits are free. We quote after we have seen the job.</p>
 
-      {/* Big price display */}
       <div className="rounded-2xl p-8 text-center mb-6 relative overflow-hidden grain-overlay" style={{ background: 'var(--green)' }}>
-        <p className="text-white/60 text-sm mb-2">Estimated total</p>
-        <div className="font-display text-6xl font-bold" style={{ color: 'var(--amber)', letterSpacing: '-0.03em' }}>
-          {formatPrice(price)}
+        <p className="text-white/60 text-sm mb-2">Booked as</p>
+        <div className="font-display text-3xl font-bold text-white" style={{ letterSpacing: '-0.03em' }}>
+          Free visit
         </div>
-        <p className="text-white/50 text-xs mt-3">VAT included · Final price confirmed on arrival</p>
+        <p className="text-white/70 text-sm mt-3">{summary}</p>
       </div>
 
-      {/* Breakdown */}
-      <div className="rounded-xl p-5 mb-6" style={{ background: 'var(--cream-dark)', border: '1px solid rgba(27,58,45,0.1)' }}>
-        <h3 className="font-semibold text-sm mb-3" style={{ color: 'var(--green)' }}>What&apos;s included</h3>
-        <div className="space-y-2">
-          {details.category === 'furniture' && (details.items ?? []).map(item => (
-            <div key={item.type} className="flex justify-between text-sm">
-              <span style={{ color: 'var(--text-muted)' }}>{item.quantity}× {item.type.charAt(0).toUpperCase() + item.type.slice(1)}</span>
-              <span className="font-medium" style={{ color: 'var(--text)' }}>
-                {formatPrice((FURNITURE_PRICES[item.type] ?? FURNITURE_UNIT_PRICE) * item.quantity)}
-              </span>
-            </div>
-          ))}
-          {(details.category === 'garden' || details.category === 'rubble' || details.category === 'junk') && (
-            <div className="flex justify-between text-sm">
-              <span style={{ color: 'var(--text-muted)' }}>{summary}</span>
-              <span className="font-medium">{formatPrice(price)}</span>
-            </div>
-          )}
-          {details.category === 'appliances' && (details.applianceTypes ?? []).map(type => (
-            <div key={type} className="flex justify-between text-sm">
-              <span style={{ color: 'var(--text-muted)' }}>{APPLIANCE_LABELS[type] ?? type}</span>
-              <span className="font-medium">{formatPrice(APPLIANCE_PRICES[type] ?? APPLIANCE_UNIT_PRICE)}</span>
-            </div>
-          ))}
-        </div>
-        <div className="border-t mt-3 pt-3 flex justify-between font-bold" style={{ borderColor: 'rgba(27,58,45,0.1)' }}>
-          <span>Total</span>
-          <span style={{ color: 'var(--amber)' }}>{formatPrice(price)}</span>
-        </div>
-      </div>
-
-      {/* Trust notes */}
-      <div className="grid grid-cols-3 gap-3 mb-8">
-        {[
-          { icon: '✓', text: 'No hidden fees' },
-          { icon: '♻', text: 'Eco disposal' },
-          { icon: '🛡', text: 'Fully insured' },
-        ].map(b => (
-          <div key={b.text} className="rounded-xl p-3 text-center text-xs" style={{ background: '#fff', color: 'var(--text-muted)' }}>
-            <div className="text-lg mb-1">{b.icon}</div>
-            {b.text}
-          </div>
-        ))}
+      <div className="rounded-xl p-5 mb-6" style={{ background: 'var(--cream-dark)', border: '1px solid rgba(28,43,58,0.1)' }}>
+        <h3 className="font-semibold text-sm mb-3" style={{ color: 'var(--green)' }}>What happens next</h3>
+        <p className="text-sm" style={{ color: 'var(--text-muted)', lineHeight: 1.6 }}>
+          Pick a slot, and a Gas Safe engineer will attend. If you smell gas, call the National Gas Emergency Service on 0800 111 999 before booking.
+        </p>
       </div>
 
       <div className="flex justify-between">
@@ -77,7 +37,7 @@ export default function PriceStep({ details, onBack, onNext }: Props) {
           ← Back
         </button>
         <button className="btn-amber" onClick={onNext}>
-          Book this collection →
+          Book this visit →
         </button>
       </div>
     </div>

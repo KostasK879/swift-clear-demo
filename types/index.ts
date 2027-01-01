@@ -2,6 +2,28 @@ export type TimeSlot = '8am' | '10am' | '12pm' | '2pm' | '4pm'
 
 export const TIME_SLOTS: TimeSlot[] = ['8am', '10am', '12pm', '2pm', '4pm']
 
+export type JobType =
+  | 'boiler_breakdown'
+  | 'boiler_service'
+  | 'new_boiler_quote'
+  | 'gas_safety_cert'
+  | 'heat_pump_quote'
+  | 'radiators_powerflush'
+  | 'smart_thermostat'
+  | 'other'
+
+export const JOB_TYPES: JobType[] = [
+  'boiler_breakdown',
+  'boiler_service',
+  'new_boiler_quote',
+  'gas_safety_cert',
+  'heat_pump_quote',
+  'radiators_powerflush',
+  'smart_thermostat',
+  'other',
+]
+
+/** Legacy waste categories, accepted only so the old Vapi tool schema still books. */
 export type ServiceCategory = 'furniture' | 'garden' | 'rubble' | 'junk' | 'appliances' | 'house'
 
 export type HouseSize = 'room' | '1_bed' | '2_bed' | '3_bed'
@@ -12,14 +34,18 @@ export interface FurnitureItem {
 }
 
 export interface ServiceDetails {
-  category: ServiceCategory
-  // furniture
+  jobType?: JobType
+  notes?: string
+  propertyType?: string
+  boilerType?: string
+  boilerAge?: string
+  fuel?: string
+  urgency?: string
+  // Legacy waste fields from the previous Vapi tool schema
+  category?: ServiceCategory
   items?: FurnitureItem[]
-  // garden / rubble / junk
   loadSize?: 'small' | 'half' | 'full'
-  // appliances
   applianceTypes?: string[]
-  // house clearance — price comes from HOUSE_CLEARANCE_PRICES / HOUSE_PRICE_* env
   houseSize?: HouseSize
 }
 
@@ -43,15 +69,11 @@ export interface BlockedSlot {
 }
 
 export interface QuoteState {
-  // Step 1
   serviceDetails: ServiceDetails | null
-  // Step 2 (price is computed)
   price: number
-  // Step 3
   date: string
   timeSlot: TimeSlot | null
   address: string
-  // Step 4
   name: string
   email: string
   phone: string

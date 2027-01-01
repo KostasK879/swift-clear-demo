@@ -1,16 +1,15 @@
 import { randomUUID } from 'crypto'
 import { NextRequest, NextResponse } from 'next/server'
 import { sendConfirmationEmail } from '@/lib/resend'
-import type { Booking } from '@/types'
+import type { Booking, ServiceDetails } from '@/types'
 import {
   demoForced,
   demoInsertBooking,
   demoListBookings,
   isSupabaseConfigured,
 } from '@/lib/demo-store'
-import { HOUSE_CALLBACK } from '@/lib/ellie-copy'
+import { buildJobDetails } from '@/lib/jobs'
 import { notifyOwner, ownerBodyForBooking } from '@/lib/owner-notify'
-import { calculatePrice, houseClearancePrice } from '@/lib/pricing'
 import {
   SERVICE_ROLE_MISSING,
   adminServerClient,
@@ -20,6 +19,23 @@ import {
 
 function shouldUseDemo(): boolean {
   return demoForced() || !isSupabaseConfigured()
+}
+
+function asDetails(raw: unknown): ServiceDetails {
+  if (!raw || typeof raw !== 'object') return { jobType: 'other' }
+  const body = raw as Record<string, unknown>
+  const built = buildJobDetails({
+    ...body,
+    jobType: body.jobType ?? body.job_type,
+    notes: body.notes ?? body.description,
+  })
+  if (typeof built === 'string') {
+    return {
+      jobType: 'other',
+      notes: typeof body.notes === 'string' ? body.notes : undefined,
+    }
+  }
+  return built
 }
 
 // Public: customers create bookings with the anon/publishable key.
@@ -42,20 +58,7 @@ async function confirmBooking(booking: Booking): Promise<boolean> {
 
 export async function POST(req: NextRequest) {
   const body = await req.json()
-
-  if (body.service_details?.category === 'house' && houseClearancePrice(body.service_details.houseSize) == null) {
-    return NextResponse.json({ error: HOUSE_CALLBACK }, { status: 422 })
-  }
-
-  // Never trust client-supplied price in a public demo.
-  let price = body.price
-  try {
-    if (body.service_details) {
-      price = calculatePrice(body.service_details)
-    }
-  } catch {
-    // keep body.price if pricing throws
-  }
+  const service_details = asDetails(body.service_details ?? body)
 
   const booking: Booking = {
     id: randomUUID(),
@@ -64,8 +67,8 @@ export async function POST(req: NextRequest) {
     email: body.email,
     phone: body.phone,
     address: body.address,
-    service_details: body.service_details,
-    price,
+    service_details,
+    price: 0,
     date: body.date,
     time_slot: body.time_slot,
   }

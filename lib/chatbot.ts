@@ -1,17 +1,6 @@
-import type { HouseSize } from '@/types'
 import {
-  anyHousePriceSet,
-  APPLIANCE_PRICES,
-  FURNITURE_LABELS,
-  FURNITURE_PRICES,
-  houseClearancePrice,
-  HOUSE_SIZE_LABELS,
-  LOAD_PRICES,
-} from './pricing'
-import {
-  BEREAVEMENT_LINE,
+  GAS_EMERGENCY_REPLY,
   GIBBERISH_REPLY,
-  HOUSE_CALLBACK,
   nextUnclearIndex,
   UNCLEAR_REPLIES,
   WEBSITE_GREETING,
@@ -24,8 +13,8 @@ export const GREETING: Reply = {
   text: WEBSITE_GREETING,
 }
 
-const QUOTE = { href: '/quote', label: 'Get my exact quote →' }
-const FALLBACK_CHIPS = ['Get a price', 'Same-day collection?', 'Book a collection']
+const QUOTE = { href: '/quote', label: 'Book a free visit →' }
+const FALLBACK_CHIPS = ['Boiler breakdown', 'Boiler service', 'Book a visit']
 
 const has = (s: string, ...w: string[]) => w.some((x) => s.includes(x))
 
@@ -62,39 +51,8 @@ function wantsHuman(s: string): boolean {
   ) || (has(s, 'talk to', 'speak to', 'speak with', 'talk with') && has(s, 'someone', 'somebody', 'person', 'human', 'agent', 'team', 'rep'))
 }
 
-function isBereavement(s: string): boolean {
-  if (has(s, 'bereavement', 'passed away', 'passed on', 'deceased', 'probate', 'funeral')) return true
-  return has(s, 'died', 'death', 'passed')
-    && has(s, 'mum', 'mom', 'dad', 'mother', 'father', 'parent', 'husband', 'wife', 'partner', 'nan', 'gran', 'grandma', 'grandad', 'uncle', 'aunt', 'brother', 'sister', 'family', 'relative')
-}
-
-function mentionedHouseSize(s: string): HouseSize | null {
-  if (/\b(per room|each room|room by room|by the room)\b/.test(s)) return 'room'
-  if (/\b(1-bed|1 bedroom|one bedroom|one-bedroom)\b/.test(s) || (/\b(1|one) bed\b/.test(s) && /\b(house|flat|home|property|clearance)\b/.test(s))) return '1_bed'
-  if (/\b(2-bed|2 bedroom|two bedroom|two-bedroom)\b/.test(s) || (/\b(2|two) bed\b/.test(s) && /\b(house|flat|home|property|clearance)\b/.test(s))) return '2_bed'
-  if (/\b(3-bed|3 bedroom|three bedroom|three-bedroom)\b/.test(s) || (/\b(3|three) bed\b/.test(s) && /\b(house|flat|home|property|clearance)\b/.test(s))) return '3_bed'
-  return null
-}
-
-function isWholeHouse(s: string): boolean {
-  return mentionedHouseSize(s) != null || /\b(whole house|full house|entire house|house clearance|house clear|clear the house|clear my house|clear a house|home clearance)\b/.test(s)
-}
-
-function houseReply(s: string): Reply {
-  const size = mentionedHouseSize(s)
-  if (size) {
-    const price = houseClearancePrice(size)
-    if (price != null) {
-      return {
-        text: `${HOUSE_SIZE_LABELS[size]}: £${price}. Collection and disposal included.`,
-        link: QUOTE,
-      }
-    }
-  }
-  if (!anyHousePriceSet() || size) return { text: HOUSE_CALLBACK }
-  return {
-    text: 'Whole-house prices depend on the size. Is it a 1-bed, 2-bed, 3-bed, or are we pricing it per room?',
-  }
+function isGasEmergency(s: string): boolean {
+  return has(s, 'smell gas', 'gas leak', 'gas emergency', 'leaking gas', 'gas is leaking')
 }
 
 const KEY_ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm']
@@ -138,24 +96,24 @@ export function isGibberish(raw: string): boolean {
 export function reply(input: string, opts?: { lastUnclear?: number }): Reply {
   const s = input.toLowerCase().trim()
 
-  if (isBereavement(s)) return { text: BEREAVEMENT_LINE }
+  if (isGasEmergency(s)) return { text: GAS_EMERGENCY_REPLY }
 
   if (wantsHuman(s) || has(s, 'phone', 'call me', 'phone number', 'your number', 'contact number')) {
     return {
       text: withNumber(
-        (number) => `Of course — you can reach the team on ${number}. Happy to keep helping here too if you'd like a quick price or booking.`,
-        'The phone line is not connected on this demo yet. Happy to keep helping here if you would like a quick price or booking.',
+        (number) => `Of course. You can reach the team on ${number}. Happy to keep helping here too if you'd like to book a visit.`,
+        'The phone line is not connected on this demo yet. Happy to keep helping here if you would like to book a visit.',
       ),
       link: QUOTE,
-      chips: ['Get a price', 'Same-day collection?'],
+      chips: ['Boiler breakdown', 'Book a visit'],
     }
   }
 
   if (has(s, 'complaint', 'complain', 'unhappy', 'refund', 'terrible', 'awful', 'disgusted', 'ripoff', 'rip-off')) {
     return {
       text: withNumber(
-        (number) => `Sorry to hear that. Please call us on ${number} and ask for the duty manager — we'll sort it. You can also leave details on the quote form and we'll call you back.`,
-        "Sorry to hear that. Leave details on the quote form and we'll call you back. Ask for the duty manager.",
+        (number) => `Sorry to hear that. Please call us on ${number} and ask for the duty manager. You can also leave details on the booking form and we'll call you back.`,
+        "Sorry to hear that. Leave details on the booking form and we'll call you back. Ask for the duty manager.",
       ),
       link: QUOTE,
     }
@@ -164,54 +122,64 @@ export function reply(input: string, opts?: { lastUnclear?: number }): Reply {
   if (has(s, 'cancel', 'cancellation', 'postpone', 'reschedule', 'change my booking', 'change booking')) {
     return {
       text: withNumber(
-        (number) => `No problem. Call ${number} with your booking reference and we'll cancel or move it. Same-day changes are usually fine if the crew hasn't left yet.`,
-        "No problem. Leave your booking reference on the quote form and we'll cancel or move it. Same-day changes are usually fine if the crew hasn't left yet.",
+        (number) => `No problem. Call ${number} with your booking reference and we'll cancel or move it. Same-day changes are usually fine if the engineer hasn't left yet.`,
+        "No problem. Leave your booking reference on the booking form and we'll cancel or move it. Same-day changes are usually fine if the engineer hasn't left yet.",
       ),
-      chips: ['Book a collection', 'Get a price'],
+      chips: ['Book a visit', 'Boiler service'],
     }
   }
 
   if (has(s, 'hello', 'hi ', 'hey') && s.length < 12) return GREETING
   if (s === 'hi' || s === 'hello' || s === 'hey') return GREETING
 
-  if (isWholeHouse(s)) return houseReply(s)
-
-  if (has(s, 'book', 'quote', 'get a price', 'price me')) {
-    if (s === 'get a price') {
-      return { text: 'Happy to help. What are we clearing?', chips: ['Furniture', 'Garden waste', 'Rubble', 'General junk', 'Appliances'] }
+  if (has(s, 'price', 'cost', 'how much', 'quote', 'get a price')) {
+    return {
+      text: 'Surveys and engineer visits are free. We quote after we have seen the job, so I will not guess a figure. Shall I book a visit?',
+      link: QUOTE,
+      chips: FALLBACK_CHIPS,
     }
-    return { text: "Easiest way is our 60-second quote tool: pick your items, choose a slot and you're booked. No call-outs, no surprises.", link: QUOTE }
   }
-  if (has(s, 'same day', 'same-day', 'today', 'tomorrow', 'urgent', 'how soon', 'when')) {
-    return { text: 'Yes, we offer same-day collection across Kent when there is a slot free. Pick your time in the quote tool and you will see live availability.', link: QUOTE, chips: ['Get a price'] }
+
+  if (has(s, 'book', 'visit', 'survey', 'appointment')) {
+    return { text: 'Easiest way is the booking form: pick the job, choose a slot, and we will confirm. Surveys and visits are free.', link: QUOTE }
   }
-  if (has(s, 'furniture', 'sofa', 'bed', 'wardrobe', 'table', 'chair', 'mattress', 'desk')) {
-    const list = Object.keys(FURNITURE_PRICES).filter((k) => k !== 'other').map((k) => `${FURNITURE_LABELS[k]} £${FURNITURE_PRICES[k]}`).join(', ')
-    return { text: `Furniture is priced per item: ${list}. Prices include collection and eco disposal.`, link: QUOTE }
+  if (has(s, 'same day', 'same-day', 'today', 'tomorrow', 'urgent', 'how soon', 'when', 'no heating', 'no hot water', 'breakdown')) {
+    return { text: 'If there is a slot free we can often get an engineer out quickly. Pick a time on the booking form and you will see live availability. If you smell gas, call 0800 111 999 first.', link: QUOTE, chips: ['Boiler breakdown'] }
   }
-  if (has(s, 'garden', 'green waste', 'hedge', 'lawn')) return load('Garden waste', LOAD_PRICES.garden)
-  if (has(s, 'rubble', 'builder', 'construction', 'brick', 'soil')) return load('Construction rubble', LOAD_PRICES.rubble)
-  if (has(s, 'junk', 'clearance', 'general junk', 'rubbish')) return load('General junk', LOAD_PRICES.junk)
-  if (has(s, 'general waste', 'general clear')) return load('General junk', LOAD_PRICES.junk)
-  if (has(s, 'appliance', 'fridge', 'washing', 'freezer', 'oven', 'dishwasher', 'dryer')) {
-    return { text: `Appliances: fridge £${APPLIANCE_PRICES.fridge}, washing machine £${APPLIANCE_PRICES.washing_machine}, dishwasher £${APPLIANCE_PRICES.dishwasher}, oven £${APPLIANCE_PRICES.oven}, tumble dryer £${APPLIANCE_PRICES.tumble_dryer}. We handle fridge-safe disposal too.`, link: QUOTE }
+  if (has(s, 'service', 'annual service', 'boiler service')) {
+    return { text: 'Yes, we service boilers. The visit is free to book, and the engineer will confirm the service on the day. Shall I point you at a slot?', link: QUOTE }
   }
-  if (has(s, 'accept', 'what do you', 'services', 'hazard', 'asbestos') || (has(s, 'take') && has(s, 'what', 'do you', 'can you'))) {
-    return { text: 'We take furniture, garden waste, construction rubble, general junk and appliances. We cannot take asbestos or other hazardous waste. Whole-house clearances are priced once we know what is there.', chips: ['Furniture', 'Garden waste', 'Rubble', 'Appliances'] }
+  if (has(s, 'new boiler', 'replace', 'replacement', 'install a boiler', 'boiler install')) {
+    return { text: 'We install and replace boilers. A survey visit is free, and we quote after we have seen the property. Shall I book that in?', link: QUOTE }
   }
-  if (has(s, 'insured', 'licen', 'legal', 'eco', 'recycl')) {
-    return { text: "We're fully licensed and insured, and we aim to recycle or reuse as much as possible. Waste carrier details are available on request." }
+  if (has(s, 'gas safety', 'cp12', 'landlord', 'certificate')) {
+    return { text: 'Yes, we do landlord gas safety certificates. Tell us the property and we will book an engineer. The visit is arranged first, with no price quoted on the phone.', link: QUOTE }
+  }
+  if (has(s, 'heat pump', 'heatpump', 'air source')) {
+    return { text: 'We install heat pumps. A survey visit is free, and we quote after we have seen the property.', link: QUOTE }
+  }
+  if (has(s, 'radiator', 'power flush', 'powerflush', 'power-flush')) {
+    return { text: 'Yes, we do radiators and power flushing. Book a visit and the engineer will confirm what the system needs.', link: QUOTE }
+  }
+  if (has(s, 'thermostat', 'nest', 'hive', 'smart')) {
+    return { text: 'Yes, we fit smart thermostats. Book a visit and we will confirm a time that suits.', link: QUOTE }
+  }
+  if (has(s, 'accept', 'what do you', 'services') || (has(s, 'do you') && has(s, 'what', 'can you'))) {
+    return { text: 'We install and repair boilers, service them, issue landlord gas safety certificates, fit heat pumps, sort radiators and power flushing, and fit smart thermostats. Surveys and visits are free.', chips: FALLBACK_CHIPS }
+  }
+  if (has(s, 'insured', 'licen', 'gas safe', 'legal')) {
+    return { text: 'Our engineers are Gas Safe registered, and the firm is fully insured. Happy to book a visit if that helps.' }
   }
   if (has(s, 'phone', 'call', 'number', 'speak', 'contact')) {
     return {
       text: withNumber(
-        (number) => `You can ring the team on ${number}, or leave your number via the quote form and we will call you back.`,
-        'The phone line is not connected on this demo yet. Leave your number via the quote form and we will call you back.',
+        (number) => `You can ring the team on ${number}, or leave your number via the booking form and we will call you back.`,
+        'The phone line is not connected on this demo yet. Leave your number via the booking form and we will call you back.',
       ),
       link: QUOTE,
     }
   }
-  if (has(s, 'thank', 'thanks', 'cheers')) return { text: "You're welcome! Anything else I can help with?" }
+  if (has(s, 'thank', 'thanks', 'cheers')) return { text: "You're welcome. Anything else I can help with?" }
 
   if (isGibberish(s)) {
     return { text: GIBBERISH_REPLY, chips: FALLBACK_CHIPS }
@@ -219,11 +187,4 @@ export function reply(input: string, opts?: { lastUnclear?: number }): Reply {
 
   const unclearIndex = nextUnclearIndex(opts?.lastUnclear)
   return { text: UNCLEAR_REPLIES[unclearIndex], chips: FALLBACK_CHIPS, unclearIndex }
-}
-
-function load(name: string, p: { small: number; half: number; full: number }): Reply {
-  return {
-    text: `${name}: small load (quarter van) £${p.small}, half load £${p.half}, full load £${p.full}. Collection and disposal included.`,
-    link: QUOTE,
-  }
 }

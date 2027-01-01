@@ -1,6 +1,10 @@
 #!/usr/bin/env node
 /**
- * Creates or updates the Swift Clear receptionist on Vapi.
+ * Creates or updates the Ashcombe Heating & Gas receptionist on Vapi.
+ * Also prints the create_booking schema from vapi/tools.json.
+ * Updating live Vapi tools needs VAPI_API_KEY. This script does not PATCH tools
+ * automatically, because the live assistant prompt may already have been switched
+ * outside this repo. Apply vapi/tools.json in the Vapi dashboard if needed.
  *
  *   VAPI_API_KEY=...  SERVER_URL=https://your-app.vercel.app  [VAPI_SECRET=...]
  *   [VAPI_ASSISTANT_ID=...]  [HUMAN_TRANSFER_NUMBER=+44...]  [ELEVENLABS_VOICE_ID=...]
@@ -39,6 +43,7 @@ if (!/^https:\/\//.test(SERVER_URL)) {
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const raw = await readFile(path.join(here, '..', 'vapi', 'assistant.json'), 'utf8')
+const tools = JSON.parse(await readFile(path.join(here, '..', 'vapi', 'tools.json'), 'utf8'))
 const config = JSON.parse(
   raw
     .replaceAll('{{SERVER_URL}}', SERVER_URL.replace(/\/+$/, ''))
@@ -77,3 +82,5 @@ console.log(`Voice: ElevenLabs ${ELEVENLABS_VOICE_ID}${ELEVENLABS_VOICE_ID === D
 console.log(`Human transfer: ${HUMAN_TRANSFER_NUMBER}${HUMAN_TRANSFER_NUMBER === DEFAULT_TRANSFER ? ' (PLACEHOLDER — set HUMAN_TRANSFER_NUMBER)' : ''}`)
 console.log('Next: Vapi dashboard -> Phone Numbers -> pick/import your UK number -> Inbound assistant = this one.')
 console.log('Or open the assistant and click "Talk to Assistant" for a browser mic test (needs a public SERVER_URL).')
+console.log('Live create_booking schema to apply if the hosted tool is still on the old waste fields:')
+console.log(JSON.stringify(tools.find((t) => t.function?.name === 'create_booking'), null, 2))

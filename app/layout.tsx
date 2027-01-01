@@ -16,15 +16,15 @@ const dmSans = DM_Sans({
 })
 
 export const metadata: Metadata = {
-  title: 'Swift Clear | Same-Day Waste Removal Kent',
-  description: 'Fast, reliable waste removal across Kent. Furniture, garden waste, rubble, junk, and appliances. Get an instant quote and book online.',
+  title: 'Ashcombe Heating & Gas | Boiler installs, repairs and servicing',
+  description: 'Gas Safe engineers for boiler installs, breakdowns, servicing, landlord gas safety certificates, heat pumps, radiators and smart thermostats. Book a free survey visit.',
 }
 
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#1B3A2D',
+  themeColor: '#1C2B3A',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -1,3 +1,4 @@
+import { BRAND_NAME } from './brand'
 import { fitSms } from './ellie-copy'
 import { sendOwnerCallEmail } from './resend'
 import { sendSms, smsLogsInsteadOfSending } from './sms'
@@ -71,7 +72,7 @@ export function buildOwnerCallReport(payload: unknown): OwnerCallReport {
   const recordingUrl = findRecording(root)
   const duration = formatDuration(durationSeconds(root)) || 'not recorded'
   const oneLine = summary ? clip(summary, ONE_LINE_MAX) : 'no summary'
-  const subject = `Swift Clear call: ${caller} — ${oneLine}`
+  const subject = `${BRAND_NAME} call: ${caller} — ${oneLine}`
   const quoteLines = bookingLines(data, toolNotes(root))
 
   const text = renderText({
@@ -166,7 +167,7 @@ async function sendOwnerText(report: OwnerCallReport, deps: DeliverDeps): Promis
 function smsBody(report: OwnerCallReport): string {
   const headline = report.summary ? clip(report.summary, ONE_LINE_MAX) : 'no summary'
   const duration = report.duration !== 'not recorded' ? ` (${report.duration})` : ''
-  return fitSms(`Swift Clear call: ${report.caller}${duration}. ${headline}`)
+  return fitSms(`${BRAND_NAME} call: ${report.caller}${duration}. ${headline}`)
 }
 
 function idempotencyKey(callId: string): string | undefined {
@@ -268,7 +269,7 @@ function toolNotes(root: Record<string, unknown>): string[] {
     for (const item of list) {
       const message = asRecord(item)
       const name = str(message.name) || str(message.toolName) || str(asRecord(message.function).name)
-      if (name !== 'get_price' && name !== 'create_booking') continue
+      if (name !== 'create_booking' && name !== 'check_availability') continue
       const result = message.result ?? message.content
       const text = typeof result === 'string' ? result : result && typeof result === 'object' ? JSON.stringify(result) : ''
       const clipped = clip(collapse(text), 300)
@@ -281,13 +282,11 @@ function toolNotes(root: Record<string, unknown>): string[] {
 function bookingLines(data: Record<string, unknown>, notes: string[]): string[] {
   const lines: string[] = []
   const job = str(data.job)
-  const price = str(data.priceQuoted) || str(data.price)
   const day = str(data.day)
   const slot = str(data.slot)
   const postcode = str(data.postcode)
   const address = str(data.address)
   if (job) lines.push(`Job: ${job}`)
-  if (price) lines.push(`Price quoted: ${price}`)
   if (data.booked === true || data.booked === 'true' || data.booked === 'yes') lines.push('Booked: yes')
   else if (data.booked === false || data.booked === 'false' || data.booked === 'no') lines.push('Booked: no')
   if (day) lines.push(`Day: ${day}`)
@@ -317,7 +316,7 @@ function renderText(input: {
   recordingUrl: string
 }): string {
   const lines = [
-    'Swift Clear call summary',
+    `${BRAND_NAME} call summary`,
     '',
     `Caller: ${input.caller}`,
     input.callerName ? `Name: ${input.callerName}` : null,
@@ -328,8 +327,8 @@ function renderText(input: {
     'Summary:',
     input.summary,
     '',
-    'Quote and booking:',
-    input.quoteLines.length ? input.quoteLines.join('\n') : 'No booking or quote details were captured.',
+    'Job and booking:',
+    input.quoteLines.length ? input.quoteLines.join('\n') : 'No booking details were captured.',
     '',
     `Recording: ${input.recordingUrl || 'not recorded'}`,
     '',
@@ -362,21 +361,21 @@ function renderHtml(input: {
     .join('')
   const quote = input.quoteLines.length
     ? input.quoteLines.map((line) => escapeHtml(line)).join('<br>')
-    : 'No booking or quote details were captured.'
+    : 'No booking details were captured.'
   const recording = input.recordingUrl
     ? `<a href="${escapeHtml(input.recordingUrl)}">${escapeHtml(input.recordingUrl)}</a>`
     : 'not recorded'
 
   return `<div style="font-family: sans-serif; max-width: 560px; margin: 0 auto; color: #1a1a1a;">
-  <div style="background: #1B3A2D; padding: 24px 28px;">
-    <p style="margin: 0; color: #E08B20; font-size: 12px; letter-spacing: 0.08em;">SWIFT CLEAR</p>
+  <div style="background: #1C2B3A; padding: 24px 28px;">
+    <p style="margin: 0; color: #E08B20; font-size: 12px; letter-spacing: 0.08em;">ASHCOMBE HEATING &amp; GAS</p>
     <h1 style="margin: 8px 0 0; color: #ffffff; font-size: 22px; font-weight: 600;">Call summary</h1>
   </div>
   <div style="background: #f8f4ee; padding: 24px 28px; border: 1px solid #e5e0d8; border-top: 0;">
     <table style="width: 100%; border-collapse: collapse;">${table}</table>
     <h2 style="font-size: 14px; margin: 24px 0 8px;">Summary</h2>
     <p style="margin: 0; line-height: 1.5;">${escapeHtml(input.summary)}</p>
-    <h2 style="font-size: 14px; margin: 24px 0 8px;">Quote and booking</h2>
+    <h2 style="font-size: 14px; margin: 24px 0 8px;">Job and booking</h2>
     <p style="margin: 0; line-height: 1.5;">${quote}</p>
     <h2 style="font-size: 14px; margin: 24px 0 8px;">Recording</h2>
     <p style="margin: 0; line-height: 1.5;">${recording}</p>

@@ -3,6 +3,9 @@
 import { useState, useEffect, useCallback } from 'react'
 import { format } from 'date-fns'
 import type { Booking, BlockedSlot, TimeSlot } from '@/types'
+import { TIME_SLOTS } from '@/types'
+import { BRAND_NAME } from '@/lib/brand'
+import { jobSummary } from '@/lib/jobs'
 
 type OwnerNotice = {
   id: string
@@ -16,10 +19,8 @@ type OwnerNotice = {
 type OwnerMeta = {
   ownerNumberSet: boolean
   ownerNumberHint: string | null
-  housePrices: { id: string; label: string; price: number | null }[]
+  jobTypes: { id: string; label: string }[]
 }
-import { TIME_SLOTS } from '@/types'
-import { serviceSummary, formatPrice } from '@/lib/pricing'
 
 export default function AdminPage() {
   const [bookings, setBookings] = useState<Booking[]>([])
@@ -29,7 +30,7 @@ export default function AdminPage() {
   const [blockSlot, setBlockSlot] = useState<TimeSlot>('8am')
   const [blocking, setBlocking] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
-  const [sortCol, setSortCol] = useState<'date' | 'created_at' | 'price'>('date')
+  const [sortCol, setSortCol] = useState<'date' | 'created_at'>('date')
   const [notices, setNotices] = useState<OwnerNotice[]>([])
   const [ownerMeta, setOwnerMeta] = useState<OwnerMeta | null>(null)
 
@@ -48,7 +49,7 @@ export default function AdminPage() {
     setOwnerMeta({
       ownerNumberSet: Boolean(oData.ownerNumberSet),
       ownerNumberHint: oData.ownerNumberHint ?? null,
-      housePrices: oData.housePrices ?? [],
+      jobTypes: oData.jobTypes ?? [],
     })
     setLoading(false)
   }, [])
@@ -74,7 +75,6 @@ export default function AdminPage() {
 
   const sorted = [...bookings].sort((a, b) => {
     if (sortCol === 'date') return a.date < b.date ? 1 : -1
-    if (sortCol === 'price') return b.price - a.price
     return a.created_at < b.created_at ? 1 : -1
   })
 
@@ -86,7 +86,7 @@ export default function AdminPage() {
     return d >= start && d < end
   })
 
-  const totalRevenue = bookings.reduce((sum, b) => sum + b.price, 0)
+  const urgent = bookings.filter(b => /urgent|emergency|asap|priority/i.test(b.service_details?.urgency ?? '')).length
 
   const card = {
     background: '#1A1D26',
@@ -96,17 +96,16 @@ export default function AdminPage() {
 
   return (
     <div style={{ background: '#0F1117', minHeight: '100vh', color: '#e8e8e8', fontFamily: 'var(--font-dm-sans), system-ui, sans-serif' }}>
-      {/* Header */}
       <header style={{ background: '#141720', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
         <div className="max-w-7xl mx-auto px-6 h-14 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-7 h-7 rounded-full flex items-center justify-center" style={{ background: '#E08B20' }}>
+            <div className="w-7 h-7 rounded-full flex items-center justify-center" style={{ background: '#C45C26' }}>
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" />
+                <path d="M12 3c2 3 2 5 0 8 3-1 6 1 6 5a6 6 0 11-12 0c0-4 3-6 6-5-2-3-2-5 0-8z" />
               </svg>
             </div>
-            <span className="font-semibold text-sm text-white">Swift Clear</span>
-            <span className="text-xs px-2 py-0.5 rounded" style={{ background: 'rgba(224,139,32,0.15)', color: '#E08B20' }}>Admin</span>
+            <span className="font-semibold text-sm text-white">{BRAND_NAME}</span>
+            <span className="text-xs px-2 py-0.5 rounded" style={{ background: 'rgba(196,92,38,0.15)', color: '#E08B20' }}>Admin</span>
           </div>
           <a href="/" className="text-xs" style={{ color: 'rgba(255,255,255,0.4)' }}>← View site</a>
         </div>
@@ -120,12 +119,11 @@ export default function AdminPage() {
       )}
 
       <div className="max-w-7xl mx-auto px-6 py-8">
-        {/* Stats */}
         <div className="grid grid-cols-3 gap-4 mb-8">
           {[
             { label: 'Total bookings', val: bookings.length, sub: 'all time' },
-            { label: 'This week', val: thisWeek.length, sub: 'bookings' },
-            { label: 'Total revenue', val: formatPrice(totalRevenue), sub: 'all bookings' },
+            { label: 'This week', val: thisWeek.length, sub: 'visits' },
+            { label: 'Urgent flags', val: urgent, sub: 'marked urgent' },
           ].map(s => (
             <div key={s.label} style={card} className="p-5">
               <div className="text-xs mb-1" style={{ color: 'rgba(255,255,255,0.4)' }}>{s.label}</div>
@@ -162,35 +160,29 @@ export default function AdminPage() {
             )}
           </div>
           <div style={card} className="p-5">
-            <h2 className="font-semibold text-sm text-white mb-1">House clearance prices</h2>
+            <h2 className="font-semibold text-sm text-white mb-1">Jobs Ellie books</h2>
             <p className="text-xs mb-4" style={{ color: 'rgba(255,255,255,0.45)' }}>
-              These are yours to set. While a price is blank, Ellie does not guess. She offers a same-day callback.
+              Surveys and engineer visits are free. Ellie does not quote a price on the call.
             </p>
             <div className="space-y-2">
-              {(ownerMeta?.housePrices ?? []).map(row => (
+              {(ownerMeta?.jobTypes ?? []).map(row => (
                 <div key={row.id} className="flex items-center justify-between text-sm">
                   <span style={{ color: 'rgba(255,255,255,0.7)' }}>{row.label}</span>
-                  <span className="font-semibold" style={{ color: row.price == null ? '#E08B20' : '#fff' }}>
-                    {row.price == null ? 'Not set' : formatPrice(row.price)}
-                  </span>
+                  <span className="font-semibold text-white">Free visit</span>
                 </div>
               ))}
             </div>
-            <p className="text-xs mt-4" style={{ color: 'rgba(255,255,255,0.35)' }}>
-              Set HOUSE_PRICE_PER_ROOM, HOUSE_PRICE_1_BED, HOUSE_PRICE_2_BED or HOUSE_PRICE_3_BED. Leave them blank until you decide.
-            </p>
           </div>
         </div>
 
         <div className="grid lg:grid-cols-3 gap-6">
-          {/* Bookings table */}
           <div className="lg:col-span-2">
             <div style={card} className="overflow-hidden">
               <div className="px-5 py-4 flex items-center justify-between" style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
                 <h2 className="font-semibold text-sm text-white">All Bookings</h2>
                 <div className="flex items-center gap-2 text-xs" style={{ color: 'rgba(255,255,255,0.4)' }}>
                   Sort:
-                  {(['date', 'created_at', 'price'] as const).map(col => (
+                  {(['date', 'created_at'] as const).map(col => (
                     <button
                       key={col}
                       onClick={() => setSortCol(col)}
@@ -200,7 +192,7 @@ export default function AdminPage() {
                         color: sortCol === col ? '#E08B20' : 'rgba(255,255,255,0.4)',
                       }}
                     >
-                      {col === 'created_at' ? 'Newest' : col.charAt(0).toUpperCase() + col.slice(1)}
+                      {col === 'created_at' ? 'Newest' : 'Date'}
                     </button>
                   ))}
                 </div>
@@ -214,7 +206,7 @@ export default function AdminPage() {
                   <table className="w-full text-sm">
                     <thead>
                       <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-                        {['Customer', 'Date / Time', 'Service', 'Price', 'Phone'].map(h => (
+                        {['Customer', 'Date / Time', 'Job', 'Visit', 'Phone'].map(h => (
                           <th key={h} className="px-4 py-3 text-left text-xs font-semibold" style={{ color: 'rgba(255,255,255,0.35)' }}>{h}</th>
                         ))}
                       </tr>
@@ -237,13 +229,13 @@ export default function AdminPage() {
                             <div className="text-xs" style={{ color: 'rgba(255,255,255,0.35)' }}>{b.time_slot}</div>
                           </td>
                           <td className="px-4 py-3">
-                            <div className="text-xs" style={{ color: 'rgba(255,255,255,0.6)', maxWidth: '160px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                              {serviceSummary(b.service_details)}
+                            <div className="text-xs" style={{ color: 'rgba(255,255,255,0.6)', maxWidth: '220px' }}>
+                              {jobSummary(b.service_details)}
                             </div>
                             <div className="text-xs mt-0.5" style={{ color: 'rgba(255,255,255,0.3)' }}>{b.address.split(',').slice(-2).join(',').trim()}</div>
                           </td>
                           <td className="px-4 py-3">
-                            <span className="font-bold" style={{ color: '#E08B20' }}>{formatPrice(b.price)}</span>
+                            <span className="font-bold" style={{ color: '#E08B20' }}>Free visit</span>
                           </td>
                           <td className="px-4 py-3 text-xs" style={{ color: 'rgba(255,255,255,0.5)' }}>{b.phone}</td>
                         </tr>
@@ -255,9 +247,7 @@ export default function AdminPage() {
             </div>
           </div>
 
-          {/* Sidebar */}
           <div className="space-y-5">
-            {/* Block a slot */}
             <div style={card} className="p-5">
               <h3 className="font-semibold text-sm text-white mb-4">Block a time slot</h3>
               <div className="space-y-3">
@@ -287,14 +277,13 @@ export default function AdminPage() {
                   onClick={blockSlotFn}
                   disabled={!blockDate || blocking}
                   className="w-full py-2 rounded-lg text-sm font-semibold transition-opacity"
-                  style={{ background: '#E08B20', color: '#fff', opacity: !blockDate || blocking ? 0.5 : 1, cursor: !blockDate || blocking ? 'default' : 'pointer' }}
+                  style={{ background: '#C45C26', color: '#fff', opacity: !blockDate || blocking ? 0.5 : 1, cursor: !blockDate || blocking ? 'default' : 'pointer' }}
                 >
                   {blocking ? 'Blocking…' : 'Block this slot'}
                 </button>
               </div>
             </div>
 
-            {/* Active blocks */}
             <div style={card} className="p-5">
               <h3 className="font-semibold text-sm text-white mb-4">
                 Blocked slots

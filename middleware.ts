@@ -14,7 +14,7 @@ import { NextRequest, NextResponse } from 'next/server'
  * Fails closed: if ADMIN_PASSWORD is not set, protected routes return 503.
  */
 
-const REALM = 'Swift Clear Admin'
+const REALM = 'Ashcombe Heating Admin'
 
 function isProtected(req: NextRequest): boolean {
   let path = req.nextUrl.pathname

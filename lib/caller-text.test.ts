@@ -16,14 +16,15 @@ test('recipient honours an explicit different number, and falls back to the spok
 })
 
 test('confirmation text is short, casual and has the details', () => {
-  const t = bookingConfirmationText({ name: 'Sam Test', job: 'Garden waste — Small load (van quarter-full)', date: '2026-12-15', slot: '10am', price: 50, ref: 'EEA52C52' })
-  assert.match(t, /^Swift Clear: Hi Sam,/)
+  const t = bookingConfirmationText({ name: 'Sam Test', job: 'Boiler service', date: '2026-12-15', slot: '10am', ref: 'EEA52C52' })
+  assert.match(t, /^Ashcombe Heating & Gas: Hi Sam,/)
   assert.match(t, /Tue 15 Dec/)
   assert.match(t, /10am/)
-  assert.match(t, /£50/)
+  assert.match(t, /Free visit/)
   assert.match(t, /Ref EEA52C52/)
-  assert.ok(t.length <= 160, `too long: ${t.length}`)
-  assert.doesNotMatch(t, /Kent|Medway|Chatham|—/)
+  assert.equal(t.includes('£'), false)
+  assert.ok(t.length <= 180, `too long: ${t.length}`)
+  assert.doesNotMatch(t, /Kent|Medway|Chatham|—|junk|Swift Clear/)
 })
 
 test('sendSms logs without Twilio creds, and posts to Twilio with them (DEMO_MODE does not block)', async () => {
@@ -39,7 +40,7 @@ test('sendSms logs without Twilio creds, and posts to Twilio with them (DEMO_MOD
 
     process.env.TWILIO_ACCOUNT_SID = 'ACtest'
     process.env.TWILIO_AUTH_TOKEN = 'tok'
-    process.env.TWILIO_FROM_NUMBER = 'SwiftClear'
+    process.env.TWILIO_FROM_NUMBER = 'Ashcombe'
     assert.equal(smsLogsInsteadOfSending(), false)
     let seen: { url: string; body: string } | null = null
     globalThis.fetch = (async (url: string, init: RequestInit) => {
@@ -53,7 +54,7 @@ test('sendSms logs without Twilio creds, and posts to Twilio with them (DEMO_MOD
     assert.match(s.url, /Accounts\/ACtest\/Messages\.json$/)
     const params = new URLSearchParams(s.body)
     assert.equal(params.get('To'), '+447700900123')
-    assert.equal(params.get('From'), 'SwiftClear')
+    assert.equal(params.get('From'), 'Ashcombe')
     assert.equal(params.get('Body'), 'hello there')
 
     globalThis.fetch = (async () => new Response(JSON.stringify({ message: 'Permission to send an SMS has not been enabled for the region' }), { status: 400 })) as typeof fetch
